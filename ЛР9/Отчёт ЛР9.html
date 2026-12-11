@@ -1,0 +1,115 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><title>Отчёт по ЛР9</title>
+<style>body{font:12pt Arial;max-width:175mm;margin:auto}pre{font:9pt Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}h2,h3{break-after:avoid}.cover{text-align:center;padding-top:35mm;break-after:page}</style>
+<section class="cover"><p>Дисциплина «Java-программирование»</p><h1>Практическая работа 9</h1><p>Работа с файлами и каталогами</p><p>Вариант 9</p><p>Кудрявский Никита Сергеевич · БОМ31ТВР</p><p>Дата сдачи __________________</p></section>
+<h2>Постановка задачи</h2><p>Скопировать UTF-8-файл data/v09/urls.txt с проверкой наличия источника, посчитать строки, слова и символы, записать строки с префиксом https:// в output.txt и вывести файлы .txt текущего каталога без обхода подпапок.</p>
+<h2>Ход выполнения</h2><p>Practice09 задаёт пути и вызывает FileUtils. Копирование сохраняет байты исходника. Слова разделяются пробельными символами, символы считаются вместе с пробелами и переводами строк. Фильтр сравнивает начало каждой строки с https://, сохраняя порядок. Обход каталога собирает имена обычных файлов .txt.</p>
+<h2>Листинг</h2><h3>FileUtils.java</h3><pre>import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.DirectoryStream;
+import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.List;
+
+final class FileUtils {
+    // Методы статические, поэтому объект FileUtils создавать не нужно.
+    private FileUtils() {
+    }
+
+    static void copy(Path source, Path destination) throws IOException {
+        // До копирования проверяем, что исходный файл есть.
+        if (Files.notExists(source)) {
+            throw new NoSuchFileException(source.toString());
+        }
+        // При повторном запуске заменяем прошлую копию.
+        Files.copy(source, destination, StandardCopyOption.REPLACE_EXISTING);
+    }
+
+    static void printStatistics(Path input) throws IOException {
+        // Читаем в UTF-8, чтобы сохранить русские буквы.
+        String text = Files.readString(input, StandardCharsets.UTF_8);
+        String trimmed = text.strip();
+        // Слово здесь — кусок текста между пробелами, табами или переводами строк.
+        int words = trimmed.isEmpty() ? 0 : trimmed.split(&quot;(?U)\\s+&quot;).length;
+        long lines = text.lines().count();
+        // В число символов входят пробелы и переводы строк.
+        int characters = text.codePointCount(0, text.length());
+        System.out.println(&quot;Строк: &quot; + lines + &quot;, слов: &quot; + words + &quot;, символов: &quot; + characters);
+    }
+
+    static int filterHttps(Path input, Path output) throws IOException {
+        List&lt;String&gt; matches = new ArrayList&lt;&gt;();
+        for (String line : Files.readAllLines(input, StandardCharsets.UTF_8)) {
+            // Префикс должен стоять с первого символа и совпадать по регистру.
+            if (line.startsWith(&quot;https://&quot;)) {
+                matches.add(line);
+            }
+        }
+        // Перезаписываем результат. Если совпадений нет, файл станет пустым.
+        Files.write(output, matches, StandardCharsets.UTF_8);
+        return matches.size();
+    }
+
+    static List&lt;String&gt; listTxt(Path directory) throws IOException {
+        List&lt;String&gt; names = new ArrayList&lt;&gt;();
+        // Просматриваем только эту папку. После цикла Java закроет список файлов.
+        try (DirectoryStream&lt;Path&gt; entries = Files.newDirectoryStream(directory, &quot;*.txt&quot;)) {
+            for (Path entry : entries) {
+                // Папка с именем вроде notes.txt в результат не попадёт.
+                if (Files.isRegularFile(entry) &amp;&amp; entry.getFileName().toString().endsWith(&quot;.txt&quot;)) {
+                    names.add(entry.getFileName().toString());
+                }
+            }
+        }
+        // Сортируем имена, чтобы порядок вывода был предсказуемым.
+        names.sort(null);
+        return names;
+    }
+}
+</pre><h3>Practice09.java</h3><pre>import java.io.IOException;
+import java.nio.file.Path;
+
+public class Practice09 {
+    public static void main(String[] args) {
+        // Пути считаются от папки запуска ЛР9. resolve добавляет имя файла к пути.
+        Path directory = Path.of(&quot;data&quot;, &quot;v09&quot;);
+        Path input = directory.resolve(&quot;urls.txt&quot;);
+
+        try {
+            // Сначала сохраняем полную копию, потом считаем статистику исходника.
+            FileUtils.copy(input, directory.resolve(&quot;urls-copy.txt&quot;));
+            FileUtils.printStatistics(input);
+            // После подсчёта записываем только подходящие строки в отдельный файл.
+            int matches = FileUtils.filterHttps(input, directory.resolve(&quot;output.txt&quot;));
+            System.out.println(&quot;Строк записано в output.txt: &quot; + matches);
+            // Смотрим папку последней, чтобы в список попали и созданные файлы.
+            System.out.println(&quot;Файлы .txt: &quot; + FileUtils.listTxt(directory));
+        // Ошибку чтения или записи показываем в консоли.
+        } catch (IOException e) {
+            System.err.println(&quot;Ошибка работы с файлами: &quot; + e.getMessage());
+        }
+    }
+}
+</pre>
+<h2>Результаты работы</h2><h3>Прогон 1</h3><p>Входной файл</p><pre>https://example.org
+http://example.org
+https://example.net/news
+ftp://example.org/file
+https://пример.рф
+https://example.com/docs
+ https://example.org/space
+HTTPS://example.org/upper
+http://example.net/archive
+https://example.org/contact
+</pre><p>Вывод консоли</p><pre>Строк: 10, слов: 10, символов: 238
+Строк записано в output.txt: 5
+Файлы .txt: [output.txt, urls-copy.txt, urls.txt]</pre><h3>Прогон 2</h3><p>Входной файл</p><pre>http://example.org
+HTTPS://example.org
+</pre><p>Вывод консоли</p><pre>Строк: 2, слов: 2, символов: 39
+Строк записано в output.txt: 0
+Файлы .txt: [output.txt, urls-copy.txt, urls.txt]</pre><h3>Прогон 3</h3><p>Входной файл</p><pre>(пустой файл)</pre><p>Вывод консоли</p><pre>Строк: 0, слов: 0, символов: 0
+Строк записано в output.txt: 0
+Файлы .txt: [output.txt, urls-copy.txt, urls.txt]</pre>
+</html>

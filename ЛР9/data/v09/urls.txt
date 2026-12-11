@@ -1,0 +1,10 @@
+https://example.org
+http://example.org
+https://example.net/news
+ftp://example.org/file
+https://пример.рф
+https://example.com/docs
+ https://example.org/space
+HTTPS://example.org/upper
+http://example.net/archive
+https://example.org/contact

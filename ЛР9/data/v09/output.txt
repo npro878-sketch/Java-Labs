@@ -1,0 +1,5 @@
+https://example.org
+https://example.net/news
+https://пример.рф
+https://example.com/docs
+https://example.org/contact

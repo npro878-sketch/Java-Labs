@@ -1,0 +1,343 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><title>Отчёт по ЛР11</title>
+<style>body{font:12pt Arial;max-width:175mm;margin:auto}pre{font:9pt Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}h2,h3{break-after:avoid}.cover{text-align:center;padding-top:35mm;break-after:page}</style>
+<section class="cover"><p>Дисциплина «Java-программирование»</p><h1>Практическая работа 11</h1><p>Многопоточность в Java</p><p>Вариант 9</p><p>Кудрявский Никита Сергеевич · БОМ31ТВР</p><p>Дата сдачи __________________</p></section>
+<h2>Постановка задачи</h2><p>Тема kitchen. Два потока печатают по 20 строк. Четыре потока увеличивают общий счётчик по 100 000 раз в каждой версии. Фиксированный пул из трёх потоков считает кратные 3 на отрезках 1–15 000, 15 001–30 000 и 30 001–45 000.</p>
+<h2>Ход выполнения</h2><p>Practice11 запускает потоки через start и ждёт их через join. OrderCounter выполняет три версии прибавления. MultiplesCounter отправляет три Callable в пул, складывает ответы Future.get и закрывает пул при выходе из try.</p>
+<p>Операция orders++ состоит из чтения, прибавления единицы и записи. Два потока могут прочитать старое значение одновременно и записать одинаковый результат. Тогда одно прибавление теряется, поэтому unsafe может дать меньше 400 000. synchronized пропускает к изменению счётчика один поток за раз, а AtomicInteger увеличивает значение одной атомарной операцией.</p>
+<h2>Листинг программы</h2><h3>MultiplesCounter.java</h3><pre>import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+
+final class MultiplesCounter {
+    static final int LIMIT = 45_000;
+    private static final int SEGMENTS = 3;
+
+    static int countInPool() throws InterruptedException, ExecutionException {
+        List&lt;Future&lt;Integer&gt;&gt; results = new ArrayList&lt;&gt;();
+        int total = 0;
+
+        // Три задачи отправляем в фиксированный пул из трёх потоков.
+        // При выходе из try пул закрывается и ждёт завершения своих задач.
+        try (ExecutorService pool = Executors.newFixedThreadPool(3)) {
+            for (int i = 0; i &lt; SEGMENTS; i++) {
+                int start = i * LIMIT / SEGMENTS + 1;
+                int end = (i + 1) * LIMIT / SEGMENTS;
+                Callable&lt;Integer&gt; task = () -&gt; countMultiples(start, end);
+                results.add(pool.submit(task));
+            }
+
+            // get ждёт ответ задачи. Складываем ответы в главном потоке.
+            for (Future&lt;Integer&gt; result : results) {
+                total += result.get();
+            }
+        }
+        return total;
+    }
+
+    static int countMultiples(int start, int end) {
+        int count = 0;
+        for (int number = start; number &lt;= end; number++) {
+            if (number % 3 == 0) {
+                count++;
+            }
+        }
+        return count;
+    }
+}
+</pre><h3>OrderCounter.java</h3><pre>import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicInteger;
+
+final class OrderCounter {
+    private static final int THREADS = 4;
+    private static final int ITERATIONS = 100_000;
+    static final int EXPECTED = THREADS * ITERATIONS;
+
+    private int orders;
+    private final AtomicInteger atomicOrders = new AtomicInteger();
+
+    static int countUnsafe() throws InterruptedException {
+        OrderCounter counter = new OrderCounter();
+        // Два потока могут прочитать одно значение и потерять одно прибавление.
+        runWorkers(() -&gt; counter.orders++);
+        return counter.orders;
+    }
+
+    static int countSynchronized() throws InterruptedException {
+        OrderCounter counter = new OrderCounter();
+        runWorkers(counter::addOrder);
+        return counter.orders;
+    }
+
+    private synchronized void addOrder() {
+        // Один поток за раз меняет поле orders у этого объекта.
+        orders++;
+    }
+
+    static int countAtomic() throws InterruptedException {
+        OrderCounter counter = new OrderCounter();
+        runWorkers(counter.atomicOrders::incrementAndGet);
+        return counter.atomicOrders.get();
+    }
+
+    private static void runWorkers(Runnable increment) throws InterruptedException {
+        Thread[] workers = new Thread[THREADS];
+        CountDownLatch start = new CountDownLatch(1);
+        for (int i = 0; i &lt; workers.length; i++) {
+            workers[i] = new Thread(() -&gt; {
+                try {
+                    start.await();
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    return;
+                }
+                for (int j = 0; j &lt; ITERATIONS; j++) {
+                    increment.run();
+                }
+            }, &quot;counter-&quot; + i);
+            workers[i].start();
+        }
+
+        // Открываем общий старт только после запуска всех потоков.
+        start.countDown();
+        for (Thread worker : workers) {
+            worker.join();
+        }
+    }
+}
+</pre><h3>Practice11.java</h3><pre>public class Practice11 {
+    public static void main(String[] args) throws Exception {
+        System.out.println(&quot;kitchen#main#1 Кудрявский Никита Сергеевич, БОМ31ТВР, вариант 9&quot;);
+        printFromThreads(System.out);
+
+        int unsafe = OrderCounter.countUnsafe();
+        // Гонка зависит от порядка работы потоков. Если повезло, пробуем ещё раз.
+        for (int attempt = 1; unsafe == OrderCounter.EXPECTED &amp;&amp; attempt &lt; 10; attempt++) {
+            unsafe = OrderCounter.countUnsafe();
+        }
+        System.out.println(&quot;kitchen#main#2 unsafe: &quot; + unsafe);
+        System.out.println(&quot;kitchen#main#3 synchronized: &quot; + OrderCounter.countSynchronized());
+        System.out.println(&quot;kitchen#main#4 AtomicInteger: &quot; + OrderCounter.countAtomic());
+        System.out.println(&quot;kitchen#main#5 Эталон счётчика: &quot; + OrderCounter.EXPECTED);
+
+        int parallel = MultiplesCounter.countInPool();
+        int sequential = MultiplesCounter.countMultiples(1, MultiplesCounter.LIMIT);
+        System.out.println(&quot;kitchen#main#6 Future.get(): &quot; + parallel);
+        System.out.println(&quot;kitchen#main#7 Однопоточный эталон: &quot; + sequential);
+        System.out.println(&quot;kitchen#main#8 Результаты совпали: &quot; + (parallel == sequential));
+        System.out.println(&quot;kitchen#main#9 Пул завершён&quot;);
+    }
+
+    static void printFromThreads(java.io.PrintStream output) throws InterruptedException {
+        Thread first = new Thread(() -&gt; printLines(output), &quot;printer-0&quot;);
+        Thread second = new Thread(() -&gt; printLines(output), &quot;printer-1&quot;);
+
+        // Сначала запускаем оба потока, потом ждём завершения каждого.
+        first.start();
+        second.start();
+        first.join();
+        second.join();
+    }
+
+    private static void printLines(java.io.PrintStream output) {
+        String name = Thread.currentThread().getName();
+        for (int line = 1; line &lt;= 20; line++) {
+            output.println(&quot;kitchen#&quot; + name + &quot;#&quot; + line);
+            // Даём второму потоку возможность продолжить печать.
+            Thread.yield();
+        }
+    }
+}
+</pre><h3>Practice11Test.java</h3><pre>import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
+import java.util.HashSet;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+
+class Practice11Test {
+    // Проверяем все метки. Порядок между потоками может меняться.
+    @Test
+    void printsTwentyLinesPerThread() throws InterruptedException {
+        ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+        try (PrintStream output = new PrintStream(buffer, true, StandardCharsets.UTF_8)) {
+            Practice11.printFromThreads(output);
+        }
+        List&lt;String&gt; lines = buffer.toString(StandardCharsets.UTF_8).lines().toList();
+        assertEquals(40, lines.size());
+        assertEquals(40, new HashSet&lt;&gt;(lines).size());
+        for (int line = 1; line &lt;= 20; line++) {
+            assertTrue(lines.contains(&quot;kitchen#printer-0#&quot; + line));
+            assertTrue(lines.contains(&quot;kitchen#printer-1#&quot; + line));
+        }
+    }
+
+    @Test
+    void synchronizedCounterKeepsAllOrders() throws InterruptedException {
+        assertEquals(400_000, OrderCounter.countSynchronized());
+    }
+
+    @Test
+    void atomicCounterKeepsAllOrders() throws InterruptedException {
+        assertEquals(400_000, OrderCounter.countAtomic());
+    }
+
+    // Для unsafe точного ответа нет, поэтому тестируем стабильные версии и пул.
+    @Test
+    void poolMatchesSequentialCount() throws Exception {
+        assertEquals(3, MultiplesCounter.countMultiples(3, 9));
+        assertEquals(15_000, MultiplesCounter.countMultiples(1, MultiplesCounter.LIMIT));
+        assertEquals(15_000, MultiplesCounter.countInPool());
+    }
+}
+</pre>
+<h2>Результаты работы</h2><p>Ввод с клавиатуры отсутствует. Во всех трёх прогонах использованы параметры варианта, указанные выше. Порядок печати и unsafe-результат зависят от выполнения потоков.</p><h3>Прогон 1</h3><pre>kitchen#main#1 Кудрявский Никита Сергеевич, БОМ31ТВР, вариант 9
+kitchen#printer-0#1
+kitchen#printer-0#2
+kitchen#printer-0#3
+kitchen#printer-0#4
+kitchen#printer-1#1
+kitchen#printer-0#5
+kitchen#printer-0#6
+kitchen#printer-0#7
+kitchen#printer-1#2
+kitchen#printer-1#3
+kitchen#printer-1#4
+kitchen#printer-1#5
+kitchen#printer-1#6
+kitchen#printer-1#7
+kitchen#printer-1#8
+kitchen#printer-1#9
+kitchen#printer-0#8
+kitchen#printer-1#10
+kitchen#printer-0#9
+kitchen#printer-1#11
+kitchen#printer-0#10
+kitchen#printer-1#12
+kitchen#printer-1#13
+kitchen#printer-1#14
+kitchen#printer-1#15
+kitchen#printer-1#16
+kitchen#printer-1#17
+kitchen#printer-0#11
+kitchen#printer-1#18
+kitchen#printer-0#12
+kitchen#printer-0#13
+kitchen#printer-1#19
+kitchen#printer-0#14
+kitchen#printer-0#15
+kitchen#printer-0#16
+kitchen#printer-0#17
+kitchen#printer-0#18
+kitchen#printer-0#19
+kitchen#printer-0#20
+kitchen#printer-1#20
+kitchen#main#2 unsafe: 285503
+kitchen#main#3 synchronized: 400000
+kitchen#main#4 AtomicInteger: 400000
+kitchen#main#5 Эталон счётчика: 400000
+kitchen#main#6 Future.get(): 15000
+kitchen#main#7 Однопоточный эталон: 15000
+kitchen#main#8 Результаты совпали: true
+kitchen#main#9 Пул завершён</pre><h3>Прогон 2</h3><pre>kitchen#main#1 Кудрявский Никита Сергеевич, БОМ31ТВР, вариант 9
+kitchen#printer-1#1
+kitchen#printer-0#1
+kitchen#printer-0#2
+kitchen#printer-0#3
+kitchen#printer-1#2
+kitchen#printer-0#4
+kitchen#printer-1#3
+kitchen#printer-1#4
+kitchen#printer-1#5
+kitchen#printer-1#6
+kitchen#printer-1#7
+kitchen#printer-0#5
+kitchen#printer-1#8
+kitchen#printer-0#6
+kitchen#printer-1#9
+kitchen#printer-0#7
+kitchen#printer-1#10
+kitchen#printer-0#8
+kitchen#printer-1#11
+kitchen#printer-0#9
+kitchen#printer-1#12
+kitchen#printer-0#10
+kitchen#printer-1#13
+kitchen#printer-1#14
+kitchen#printer-1#15
+kitchen#printer-0#11
+kitchen#printer-1#16
+kitchen#printer-0#12
+kitchen#printer-1#17
+kitchen#printer-1#18
+kitchen#printer-1#19
+kitchen#printer-1#20
+kitchen#printer-0#13
+kitchen#printer-0#14
+kitchen#printer-0#15
+kitchen#printer-0#16
+kitchen#printer-0#17
+kitchen#printer-0#18
+kitchen#printer-0#19
+kitchen#printer-0#20
+kitchen#main#2 unsafe: 268866
+kitchen#main#3 synchronized: 400000
+kitchen#main#4 AtomicInteger: 400000
+kitchen#main#5 Эталон счётчика: 400000
+kitchen#main#6 Future.get(): 15000
+kitchen#main#7 Однопоточный эталон: 15000
+kitchen#main#8 Результаты совпали: true
+kitchen#main#9 Пул завершён</pre><h3>Прогон 3</h3><pre>kitchen#main#1 Кудрявский Никита Сергеевич, БОМ31ТВР, вариант 9
+kitchen#printer-1#1
+kitchen#printer-0#1
+kitchen#printer-1#2
+kitchen#printer-0#2
+kitchen#printer-1#3
+kitchen#printer-0#3
+kitchen#printer-1#4
+kitchen#printer-0#4
+kitchen#printer-1#5
+kitchen#printer-0#5
+kitchen#printer-0#6
+kitchen#printer-0#7
+kitchen#printer-1#6
+kitchen#printer-0#8
+kitchen#printer-0#9
+kitchen#printer-1#7
+kitchen#printer-1#8
+kitchen#printer-0#10
+kitchen#printer-1#9
+kitchen#printer-0#11
+kitchen#printer-1#10
+kitchen#printer-0#12
+kitchen#printer-1#11
+kitchen#printer-0#13
+kitchen#printer-1#12
+kitchen#printer-1#13
+kitchen#printer-0#14
+kitchen#printer-1#14
+kitchen#printer-0#15
+kitchen#printer-1#15
+kitchen#printer-1#16
+kitchen#printer-1#17
+kitchen#printer-1#18
+kitchen#printer-1#19
+kitchen#printer-1#20
+kitchen#printer-0#16
+kitchen#printer-0#17
+kitchen#printer-0#18
+kitchen#printer-0#19
+kitchen#printer-0#20
+kitchen#main#2 unsafe: 241157
+kitchen#main#3 synchronized: 400000
+kitchen#main#4 AtomicInteger: 400000
+kitchen#main#5 Эталон счётчика: 400000
+kitchen#main#6 Future.get(): 15000
+kitchen#main#7 Однопоточный эталон: 15000
+kitchen#main#8 Результаты совпали: true
+kitchen#main#9 Пул завершён</pre>
+</html>
