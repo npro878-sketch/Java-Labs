@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ЛР1 — как работает программа (пошагово)</title>
+<style>
+:root{
+  --bg:#f4f1ea; --panel:#fffdf8; --ink:#1f2328; --muted:#6b6f76; --line:#e2ddd2;
+  --accent:#d9480f; --accent-soft:#fff0e6; --blue:#1c64b8; --blue-soft:#e8f0fb;
+  --green:#2b8a3e; --green-soft:#e9f7ec;
+  --code-bg:#1e2127; --code-ink:#d7dae0; --code-muted:#5c6370; --code-hl:#3a3f4b;
+  --kw:#c678dd; --str:#98c379; --num:#d19a66; --com:#7f848e; --type:#e5c07b;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:16px;padding:12px 20px;border-bottom:1px solid var(--line);background:var(--panel)}
+header h1{font-size:17px;margin:0;font-weight:650;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.counter{font-variant-numeric:tabular-nums;color:var(--muted);font-size:14px;white-space:nowrap}
+.progress{height:4px;background:var(--line)}
+.progress>div{height:100%;background:var(--accent);transition:width .35s ease}
+main{flex:1;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);min-height:0}
+.code{background:var(--code-bg);color:var(--code-ink);display:flex;flex-direction:column;min-height:0}
+.tabs{display:flex;gap:2px;padding:8px 10px 0;background:#16181d;overflow-x:auto}
+.tab{font:13px/1 ui-monospace,Consolas,"Courier New",monospace;padding:8px 12px;border-radius:6px 6px 0 0;color:var(--code-muted);background:transparent}
+.tab.on{background:var(--code-bg);color:var(--code-ink)}
+.lines{flex:1;overflow:auto;padding:10px 0 40vh;font:13px/1.6 ui-monospace,Consolas,"Courier New",monospace;scroll-behavior:smooth}
+.ln{display:flex;white-space:pre;padding-right:14px;transition:background .3s}
+.ln .n{width:44px;flex:none;text-align:right;padding-right:14px;color:var(--code-muted);user-select:none}
+.ln.hl{background:var(--code-hl);box-shadow:inset 3px 0 0 var(--accent)}
+.ln.hl .n{color:#fff}
+.ln.dim{opacity:.45}
+.kw{color:var(--kw)} .st{color:var(--str)} .nu{color:var(--num)} .co{color:var(--com);font-style:italic} .ty{color:var(--type)}
+.side{display:flex;flex-direction:column;min-height:0;overflow:auto;padding:18px 20px 90px;gap:16px}
+.explain{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;box-shadow:0 1px 0 rgba(0,0,0,.03)}
+.explain h2{margin:0 0 6px;font-size:18px;line-height:1.3}
+.explain p{margin:6px 0}
+.explain code,.mono{font-family:ui-monospace,Consolas,"Courier New",monospace;font-size:.92em;background:#f1ece2;padding:1px 5px;border-radius:4px}
+.explain b{color:var(--accent)}
+.sect{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:2px 0 -6px;font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.frame{background:var(--panel);border:1px solid var(--line);border-radius:10px;min-width:180px;flex:1 1 220px;overflow:hidden;animation:pop .35s ease}
+.frame.top{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue-soft)}
+.frame .fh{font:600 13px/1 ui-monospace,Consolas,monospace;padding:8px 10px;background:var(--blue-soft);color:var(--blue);display:flex;justify-content:space-between;gap:8px}
+.frame .fh small{font-weight:400;color:var(--muted);font-family:inherit}
+.vars{padding:6px 10px 8px}
+.var{display:flex;gap:8px;align-items:baseline;padding:4px 0;border-bottom:1px dashed var(--line)}
+.var:last-child{border-bottom:0}
+.var .k{font:13px ui-monospace,Consolas,monospace;color:var(--muted);min-width:70px}
+.var .v{font:600 14px ui-monospace,Consolas,monospace;word-break:break-word}
+.var .t{font-size:11px;color:var(--muted);margin-left:auto;white-space:nowrap}
+.flash{animation:flash 1.1s ease}
+.arr{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.cell{display:flex;flex-direction:column;align-items:center;min-width:38px}
+.cell .box{border:1.5px solid #c9c2b4;border-radius:6px;padding:4px 8px;font:600 14px ui-monospace,Consolas,monospace;background:#fff;min-width:38px;text-align:center;transition:all .3s}
+.cell.on .box{border-color:var(--accent);background:var(--accent-soft)}
+.cell .ix{font:11px ui-monospace,monospace;color:var(--muted)}
+.cell .mk{font:600 11px ui-monospace,monospace;color:var(--blue);min-height:14px}
+.objs{display:flex;flex-wrap:wrap;gap:10px}
+.obj{background:var(--panel);border:1.5px solid var(--line);border-radius:10px;min-width:170px;flex:0 1 auto;overflow:hidden;animation:pop .35s ease;transition:border-color .3s, box-shadow .3s}
+.obj.focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.obj .oh{padding:7px 10px;background:#f1ece2;font:600 13px ui-monospace,Consolas,monospace;display:flex;gap:8px;justify-content:space-between}
+.obj .oh small{font-weight:400;color:var(--muted)}
+.obj .tags{padding:4px 10px 0;display:flex;gap:4px;flex-wrap:wrap}
+.tag{font:11px ui-monospace,monospace;background:var(--blue-soft);color:var(--blue);padding:1px 6px;border-radius:10px}
+.obj .vars{padding:4px 10px 8px}
+.list{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.list .lh{font:600 13px ui-monospace,monospace;color:var(--muted);margin-right:6px}
+.chip{font:600 13px ui-monospace,Consolas,monospace;border:1.5px solid #c9c2b4;border-radius:8px;padding:4px 9px;background:#fff;animation:pop .35s ease}
+.chip.on{border-color:var(--accent);background:var(--accent-soft)}
+.console{background:#111317;color:#e6e6e6;border-radius:10px;padding:10px 12px;font:13px/1.55 ui-monospace,Consolas,"Courier New",monospace;white-space:pre-wrap;min-height:60px;max-height:260px;overflow:auto}
+.console .new{color:#ffd8a8;animation:fadein .5s ease}
+.console .in{color:#8ce99a}
+.empty{color:var(--muted);font-style:italic;font-size:13px}
+footer{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:10px;padding:12px;background:linear-gradient(transparent,var(--bg) 35%);pointer-events:none}
+footer button{pointer-events:auto;font:600 15px/1 inherit;font-family:inherit;padding:12px 22px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+footer button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+footer button:disabled{opacity:.4;cursor:default}
+footer button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.hint{font-size:12px;color:var(--muted);text-align:center;margin-top:-6px}
+@keyframes pop{from{opacity:0;transform:translateY(6px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes flash{0%{background:#ffe8cc}100%{background:transparent}}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+@media (max-width:860px){
+  main{grid-template-columns:minmax(0,1fr);grid-template-rows:42vh auto}
+  .lines{padding-bottom:20px}
+  .side{overflow:visible;padding:14px 16px 90px}
+  header{padding:10px 16px}
+}
+</style>
+</head>
+<body>
+<header><h1 id="title"></h1><span class="counter" id="counter"></span></header>
+<div class="progress"><div id="bar"></div></div>
+<main>
+  <section class="code"><div class="tabs" id="tabs"></div><div class="lines" id="lines"></div></section>
+  <section class="side" id="side"></section>
+</main>
+<footer>
+  <button id="prev">← Назад</button>
+  <button id="next" class="primary">Дальше →</button>
+</footer>
+<script>
+const D = {"key": "lr1", "title": "ЛР1 — как работает программа (пошагово)", "files": {"Hello.java": "import java.util.Arrays;   // Arrays.toString() - чтобы красиво вывести массив аргументов\nimport java.util.Locale;   // Locale.US - чтобы дробные числа вводились через точку (2.5)\nimport java.util.Scanner;  // Scanner - чтение данных с клавиатуры\n\npublic class Hello {\n    static Scanner in = new Scanner(System.in).useLocale(Locale.US); // объект для ввода с клавиатуры\n    static String[] data = {};  // сюда попадут аргументы командной строки (по умолчанию пусто)\n    static int pos = 0;   // номер аргумента, который возьмём следующим\n\n    public static void main(String[] args) {\n        System.out.println(\"ФИО: Кудрявский Никита Сергеевич\");\n        System.out.println(\"Группа: БОМ31ТВР\");\n        System.out.println(\"Вариант: 9\");\n\n        if (args.length > 0) {  // программу запустили с аргументами\n            System.out.println(\"Аргументы: \" + Arrays.toString(args));\n            data = args; // запоминаем аргументы\n            pos = 1; // args[0] - номер задачи, данные идут с args[1]\n            runTask(args[0]); // выполняем нужную задачу\n            return; // и завершаем программу\n        }\n\n        while (true) {  // бесконечный цикл меню, выходим по 0\n            System.out.println(\"\\n1 - задача 11 | 2 - задача 27 | 3 - задача 51 | 4 - задача 59 | 0 - выход\");\n            System.out.print(\"Выбор: \");\n            String choice = in.next(); // читаем выбранный пункт\n            if (choice.equals(\"0\")) break; // break - выход из цикла\n            runTask(choice);\n        }\n    }\n\n    // Запускает задачу по пункту меню (1–4) или по номеру из задачника (11, 27, 51, 59)\n    static void runTask(String n) {\n        switch (n) {\n            case \"1\", \"11\" -> task11();\n            case \"2\", \"27\" -> task27();\n            case \"3\", \"51\" -> task51();\n            case \"4\", \"59\" -> task59();\n            default -> System.out.println(\"Нет такой задачи\");\n        }\n    }\n\n    // Задача 11: сумма, разность, произведение и частное модулей двух ненулевых чисел\n    static void task11() {\n        double a = readDouble(\"Первое число: \");\n        double b = readDouble(\"Второе число: \");\n        if (a == 0 || b == 0) {  // || означает «или»\n            System.out.println(\"Ошибка: числа не должны быть равны 0\");\n            return;  // выходим из метода, дальше не считаем\n        }\n        a = Math.abs(a); // Math.abs - модуль числа\n        b = Math.abs(b);\n        System.out.println(\"Сумма модулей: \" + (a + b));\n        System.out.println(\"Разность модулей: \" + (a - b));\n        System.out.println(\"Произведение модулей: \" + (a * b));\n        System.out.println(\"Частное модулей: \" + (a / b));\n    }\n\n    // Задача 27: A^8 через вспомогательную переменную и три умножения\n    static void task27() {\n        double a = readDouble(\"Число A: \");\n        double p = a * a; // p - вспомогательная переменная, 1-е умножение: A^2\n        System.out.println(\"A^2 = \" + p);\n        p = p * p;   // 2-е умножение: A^2 * A^2 = A^4\n        System.out.println(\"A^4 = \" + p);\n        p = p * p;   // 3-е умножение: A^4 * A^4 = A^8\n        System.out.println(\"A^8 = \" + p);\n    }\n\n    // Задача 51: если A != B - обеим присвоить большее, иначе обеим присвоить 0\n    static void task51() {\n        int a = readInt(\"A: \");\n        int b = readInt(\"B: \");\n        if (a != b) {  // != означает «не равно»\n            int max = Math.max(a, b);  // Math.max - большее из двух чисел\n            a = max;\n            b = max;\n        } else {\n            a = 0;\n            b = 0;\n        }\n        System.out.println(\"A = \" + a + \", B = \" + b);\n    }\n\n    // Задача 59: какая из точек B и C ближе к A на числовой оси\n    static void task59() {\n        double a = readDouble(\"Точка A: \");\n        double b = readDouble(\"Точка B: \");\n        double c = readDouble(\"Точка C: \");\n        double distB = Math.abs(b - a); // расстояние на оси = модуль разности координат\n        double distC = Math.abs(c - a);\n        if (distB < distC) {\n            System.out.println(\"Ближе точка B, расстояние: \" + distB);\n        } else if (distC < distB) {\n            System.out.println(\"Ближе точка C, расстояние: \" + distC);\n        } else {\n            System.out.println(\"B и C на одинаковом расстоянии: \" + distB);\n        }\n    }\n\n    // Читает дробное число: сначала из аргументов, а если их нет - с клавиатуры\n    static double readDouble(String prompt) {\n        System.out.print(prompt);\n        if (pos < data.length) { // остались ещё аргументы?\n            System.out.println(data[pos]);// показываем, какое значение взяли\n            return Double.parseDouble(data[pos++]); // строка -> число; pos++ сдвигает к следующему\n        }\n        while (!in.hasNextDouble()) {  // пока введено не число...\n            in.next();  // ...выбрасываем неверный ввод\n            System.out.print(\"Это не число, ещё раз: \");\n        }\n        return in.nextDouble();\n    }\n\n    // То же самое, но для целых чисел\n    static int readInt(String prompt) {\n        System.out.print(prompt);\n        if (pos < data.length) {\n            System.out.println(data[pos]);\n            return Integer.parseInt(data[pos++]);\n        }\n        while (!in.hasNextInt()) {\n            in.next();\n            System.out.print(\"Это не целое число, ещё раз: \");\n        }\n        return in.nextInt();\n    }\n}"}, "steps": [{"title": "Что сейчас будет", "text": "<p>Программа – это <b>автомат с кнопками<\/b>. Сначала посмотрим запуск <b>с запиской<\/b>: <code>java Hello 11 3 -5<\/code> – «реши задачу 11 для чисел 3 и −5».<\/p><p>Потом – обычный запуск с <b>меню<\/b>. Жми «Дальше» и смотри: слева подсвечивается строчка, которая выполняется прямо сейчас, справа – что происходит в памяти и на экране.<\/p>", "file": "Hello.java", "lines": null, "frames": [], "objs": [], "lists": [], "out": [], "focus": []}, {"title": "Подготовка: общие коробочки", "text": "<p>Ещё до <code>main<\/code> Java создаёт три общие переменные класса:<\/p><p><code>in<\/code> – «уши» программы (читают клавиатуру), <code>data<\/code> – коробка для записки (пока пустая), <code>pos<\/code> – номер следующего слова в записке.<\/p>", "file": "Hello.java", "lines": [6, 8], "frames": [], "objs": [], "lists": [], "out": [], "focus": []}, {"title": "Запуск: Java зовёт main", "text": "<p>Java всегда начинает с <code>main<\/code>. Записку <code>11 3 -5<\/code> она кладёт в массив <code>args<\/code>.<\/p><p>Справа синяя рамка – <b>метод, который работает прямо сейчас<\/b>. Под ним – его переменные.<\/p><p>Номера под ячейками – <b>счёт с нуля<\/b>: <code>args[0]<\/code> = \"11\".<\/p>", "file": "Hello.java", "lines": [10, 10], "frames": [{"name": "main(args)", "vars": [{"name": "args", "arr": ["11", "3", "-5"], "hl": [], "marks": {}, "type": "String[]"}]}], "objs": [], "lists": [], "out": [], "focus": []}, {"title": "Здороваемся", "text": "<p>Три <code>println<\/code> печатают ФИО, группу и вариант. Смотри в чёрное окошко внизу справа – это экран.<\/p>", "file": "Hello.java", "lines": [11, 13], "frames": [{"name": "main(args)", "vars": [{"name": "args", "arr": ["11", "3", "-5"], "hl": [], "marks": {}, "type": "String[]"}]}], "objs": [], "lists": [], "out": ["ФИО: Кудрявский Никита Сергеевич", "Группа: БОМ31ТВР", "Вариант: 9"], "focus": []}, {"title": "Записка есть?", "text": "<p><code>args.length<\/code> – сколько слов в записке. Их 3, а <code>3 &gt; 0<\/code> – правда.<\/p><p>Значит, идём <b>внутрь<\/b> этого <code>if<\/code>, а меню показывать не будем.<\/p>", "file": "Hello.java", "lines": [15, 15], "frames": [{"name": "main(args)", "vars": [{"name": "args", "arr": ["11", "3", "-5"], "hl": [], "marks": {}, "type": "String[]"}]}], "objs": [], "lists": [], "out": ["ФИО: Кудрявский Никита Сергеевич", "Группа: БОМ31ТВР", "Вариант: 9"], "focus": []}, {"title": "Печатаем записку", "text": "<p><code>Arrays.toString(args)<\/code> превращает массив в красивую строку <code>[11, 3, -5]<\/code>.<\/p>", "file": "Hello.java", "lines": [16, 16], "frames": [{"name": "main(args)", "vars": [{"name": "args", "arr": ["11", "3", "-5"], "hl": [], "marks": {}, "type": "String[]"}]}], "objs": [], "lists": [], "out": ["ФИО: Кудрявский Никита Сергеевич", "Группа: БОМ31ТВР", "Вариант: 9", "Аргументы: [11, 3, -5]"], "focus": []}, {"title": "Перекладываем записку в общую коробку", "text": "<p><code>data = args<\/code> – теперь записку видят и другие методы (например, <code>readDouble<\/code>).<\/p><p><code>pos = 1<\/code> – первое слово (<code>\"11\"<\/code>) – это номер задачи, а числа начинаются со <b>второго<\/b> слова, то есть с индекса 1.<\/p>", "file": "Hello.java", "lines": [17, 18], "frames": [{"name": "main(args)", "vars": [{"name": "args", "arr": ["11", "3", "-5"], "hl": [], "marks": {}, "type": "String[]"}]}], "objs": [], "lists": [], "out": ["ФИО: Кудрявский Никита Сергеевич", "Группа: БОМ31ТВР", "Вариант: 9", "Аргументы: [11, 3, -5]"], "focus": []}, {"title": "Зовём диспетчера runTask", "text": "<p><code>runTask(args[0])<\/code> – «запусти задачу, номер которой в первом слове». В <code>runTask<\/code> приходит <code>n = \"11\"<\/code>.<\/p><p>Справа появилась вторая рамка: <code>main<\/code> <b>ждёт<\/b>, пока <code>runTask<\/code> не закончит.<\/p>", "file": "Hello.java", "lines": [33, 33], "frames": [{"name": "main(args)", "vars": [{"name": "args", "arr": ["11", "3", "-5"], "hl": [], "marks": {}, "type": "String[]"}]}, {"name": "runTask(\"11\")", "vars": [{"name": "n", "value": "\"11\"", "type": "String"}]}], "objs": [], "lists": [], "out": ["ФИО: Кудрявский Никита Сергеевич", "Группа: БОМ31ТВР", "Вариант: 9", "Аргументы: [11, 3, -5]"], "focus": []}, {"title": "switch выбирает задачу", "text": "<p><code>switch<\/code> – как диспетчер такси. Смотрит в <code>n<\/code>: там \"11\" – подходит строчка <code>case \"1\", \"11\"<\/code>. Значит, отправляем к <code>task11()<\/code>.<\/p>", "file": "Hello.java", "lines": [35, 35], "frames": [{"name": "main(args)", "vars": [{"name": "args", "arr": ["11", "3", "-5"], "hl": [], "marks": {}, "type": "String[]"}]}, {"name": "runTask(\"11\")", "vars": [{"name": "n", "value": "\"11\"", "type": "String"}]}], "objs": [], "lists": [], "out": ["ФИО: Кудрявский Никита Сергеевич", "Группа: БОМ31ТВР", "Вариант: 9", "Аргументы: [11, 3, -5]"], "focus": []}, {"title": "Задача 11 началась", "text": "<p>Задача: сумма, разность, произведение и частное <b>модулей<\/b> двух чисел.<\/p><p>Первым делом нужно получить число – зовём помощника <code>readDouble<\/code>.<\/p>", "file": "Hello.java", "lines": [44, 44], "frames": [{"name": "main(args)", "vars": [{"name": "args", "arr": ["11", "3", "-5"], "hl": [], "marks": {}, "type": "String[]"}]}, {"name": "runTask(\"11\")", "vars": [{"name": "n", "value": "\"11\"", "type": "String"}]}, {"name": "task11()", "vars": []}], "objs": [], "lists": [], "out": ["ФИО: Кудрявский Никита Сергеевич", "Группа: БОМ31ТВР", "Вариант: 9", "Аргументы: [11, 3, -5]"], "focus": []}, {"title": "readDouble берёт число из записки", "text": "<p>Помощник печатает вопрос и проверяет: <code>pos &lt; data.length<\/code> – 1 &lt; 3, в записке ещё есть числа.<\/p><p>Берёт <code>data[1]<\/code> = \"3\", печатает его и превращает текст \"3\" в число <b>3.0<\/b> (<code>Double.parseDouble<\/code>). <code>pos++<\/code> сдвигает счётчик на следующее слово: pos станет 2.<\/p>", "file": "Hello.java", "lines": [103, 106], "frames": [{"name": "main(args)", "vars": [{"name": "args", "arr": ["11", "3", "-5"], "hl": [], "marks": {}, "type": "String[]"}]}, {"name": "runTask(\"11\")", "vars": [{"name": "n", "value": "\"11\"", "type": "String"}]}, {"name": "task11()", "vars": []}, {"name": "readDouble(\"Первое число: \")", "vars": [{"name": "prompt", "value": "\"Первое число: \"", "type": "String"}]}], "objs": [], "lists": [], "out": ["ФИО: Кудрявский Никита Сергеевич", "Группа: БОМ31ТВР", "Вариант: 9", "Аргументы: [11, 3, -5]", "Первое число: 3"], "focus": []}, {"title": "Число вернулось в task11", "text": "<p><code>return<\/code> отдал 3.0 обратно. Рамка помощника исчезла, а в <code>task11<\/code> появилась коробочка <code>a = 3.0<\/code>.<\/p>", "file": "Hello.java", "lines": [45, 45], "frames": [{"name": "main(args)", "vars": [{"name": "args", "arr": ["11", "3", "-5"], "hl": [], "marks": {}, "type": "String[]"}]}, {"name": "runTask(\"11\")", "vars": [{"name": "n", "value": "\"11\"", "type": "String"}]}, {"name": "task11()", "vars": [{"name": "a", "value": "3.0", "type": "double"}]}], "objs": [], "lists": [], "out": ["ФИО: Кудрявский Никита Сергеевич", "Группа: БОМ31ТВР", "Вариант: 9", "Аргументы: [11, 3, -5]", "Первое число: 3"], "focus": []}, {"title": "Второе число так же", "text": "<p>Тот же помощник берёт следующее слово записки: <code>data[2]<\/code> = \"-5\". Теперь <code>b = -5.0<\/code>.<\/p>", "file": "Hello.java", "lines": [46, 46], "frames": [{"name": "main(args)", "vars": [{"name": "args", "arr": ["11", "3", "-5"], "hl": [], "marks": {}, "type": "String[]"}]}, {"name": "runTask(\"11\")", "vars": [{"name": "n", "value": "\"11\"", "type": "String"}]}, {"name": "task11()", "vars": [{"name": "a", "value": "3.0", "type": "double"}, {"name": "b", "value": "-5.0", "type": "double"}]}], "objs": [], "lists": [], "out": ["ФИО: Кудрявский Никита Сергеевич", "Группа: БОМ31ТВР", "Вариант: 9", "Аргументы: [11, 3, -5]", "Первое число: 3", "Второе число: -5"], "focus": []}, {"title": "Проверка на ноль", "text": "<p><code>a == 0 || b == 0<\/code> – «a равно нулю <b>ИЛИ<\/b> b равно нулю?». Нет и нет – значит, ошибку не печатаем, внутрь <code>if<\/code> не заходим.<\/p>", "file": "Hello.java", "lines": [47, 47], "frames": [{"name": "main(args)", "vars": [{"name": "args", "arr": ["11", "3", "-5"], "hl": [], "marks": {}, "type": "String[]"}]}, {"name": "runTask(\"11\")", "vars": [{"name": "n", "value": "\"11\"", "type": "String"}]}, {"name": "task11()", "vars": [{"name": "a", "value": "3.0", "type": "double"}, {"name": "b", "value": "-5.0", "type": "double"}]}], "objs": [], "lists": [], "out": ["ФИО: Кудрявский Никита Сергеевич", "Группа: БОМ31ТВР", "Вариант: 9", "Аргументы: [11, 3, -5]", "Первое число: 3", "Второе число: -5"], "focus": []}, {"title": "Убираем минусы", "text": "<p><code>Math.abs<\/code> – модуль, «убрать минус». <code>a<\/code> так и остаётся 3.0, а <code>b<\/code> из −5.0 становится <b>5.0<\/b>. Видишь, значение мигнуло справа?<\/p>", "file": "Hello.java", "lines": [51, 52], "frames": [{"name": "main(args)", "vars": [{"name": "args", "arr": ["11", "3", "-5"], "hl": [], "marks": {}, "type": "String[]"}]}, {"name": "runTask(\"11\")", "vars": [{"name": "n", "value": "\"11\"", "type": "String"}]}, {"name": "task11()", "vars": [{"name": "a", "value": "3.0", "type": "double"}, {"name": "b", "value": "5.0", "type": "double"}]}], "objs": [], "lists": [], "out": ["ФИО: Кудрявский Никита Сергеевич", "Группа: БОМ31ТВР", "Вариант: 9", "Аргументы: [11, 3, -5]", "Первое число: 3", "Второе число: -5"], "focus": []}, {"title": "Считаем и печатаем", "text": "<p>3 + 5 = 8, 3 − 5 = −2, 3 × 5 = 15, 3 / 5 = 0.6.<\/p><p>Скобки в <code>\"Сумма модулей: \" + (a + b)<\/code> важны: сначала сложить числа, потом приклеить к тексту.<\/p>", "file": "Hello.java", "lines": [53, 56], "frames": [{"name": "main(args)", "vars": [{"name": "args", "arr": ["11", "3", "-5"], "hl": [], "marks": {}, "type": "String[]"}]}, {"name": "runTask(\"11\")", "vars": [{"name": "n", "value": "\"11\"", "type": "String"}]}, {"name": "task11()", "vars": [{"name": "a", "value": "3.0", "type": "double"}, {"name": "b", "value": "5.0", "type": "double"}]}], "objs": [], "lists": [], "out": ["ФИО: Кудрявский Никита Сергеевич", "Группа: БОМ31ТВР", "Вариант: 9", "Аргументы: [11, 3, -5]", "Первое число: 3", "Второе число: -5", "Сумма модулей: 8.0", "Разность модулей: -2.0", "Произведение модулей: 15.0", "Частное модулей: 0.6"], "focus": []}, {"title": "Всё, выходим", "text": "<p><code>task11<\/code> закончился → вернулись в <code>runTask<\/code> → он тоже закончился → вернулись в <code>main<\/code>.<\/p><p>Там стоит <code>return<\/code> – программа завершается. Меню в этом режиме не показывается.<\/p>", "file": "Hello.java", "lines": [20, 20], "frames": [{"name": "main(args)", "vars": [{"name": "args", "arr": ["11", "3", "-5"], "hl": [], "marks": {}, "type": "String[]"}]}], "objs": [], "lists": [], "out": ["ФИО: Кудрявский Никита Сергеевич", "Группа: БОМ31ТВР", "Вариант: 9", "Аргументы: [11, 3, -5]", "Первое число: 3", "Второе число: -5", "Сумма модулей: 8.0", "Разность модулей: -2.0", "Произведение модулей: 15.0", "Частное модулей: 0.6"], "focus": []}, {"title": "Второй запуск: без записки", "text": "<p>Теперь запускаем просто зелёным треугольником. Записки нет – <code>args<\/code> пустой.<\/p><p><code>args.length &gt; 0<\/code> → 0 &gt; 0 – <b>неправда<\/b>, поэтому <code>if<\/code> пропускаем целиком.<\/p>", "file": "Hello.java", "lines": [15, 15], "frames": [{"name": "main(args)", "vars": [{"name": "args", "arr": [], "hl": [], "marks": {}, "type": "String[]"}]}], "objs": [], "lists": [], "out": ["ФИО: Кудрявский Никита Сергеевич", "Группа: БОМ31ТВР", "Вариант: 9"], "focus": []}, {"title": "Меню и выбор", "text": "<p><code>while (true)<\/code> – «крути бесконечно». Печатаем меню, а <code>in.next()<\/code> ждёт, пока ты что-то введёшь.<\/p><p>Ты ввёл <b>2<\/b> – оно легло в <code>choice<\/code>. Зелёным на экране – то, что вводил ты.<\/p>", "file": "Hello.java", "lines": [23, 26], "frames": [{"name": "main(args)", "vars": [{"name": "args", "arr": [], "hl": [], "marks": {}, "type": "String[]"}, {"name": "choice", "value": "\"2\"", "type": "String"}]}], "objs": [], "lists": [], "out": ["ФИО: Кудрявский Никита Сергеевич", "Группа: БОМ31ТВР", "Вариант: 9", "", "1 - задача 11 | 2 - задача 27 | 3 - задача 51 | 4 - задача 59 | 0 - выход", "\u0001Выбор: 2"], "focus": []}, {"title": "Это ноль?", "text": "<p><code>choice.equals(\"0\")<\/code> – текст сравниваем через <code>.equals<\/code>. \"2\" – не \"0\", поэтому <code>break<\/code> не срабатывает.<\/p>", "file": "Hello.java", "lines": [27, 27], "frames": [{"name": "main(args)", "vars": [{"name": "args", "arr": [], "hl": [], "marks": {}, "type": "String[]"}, {"name": "choice", "value": "\"2\"", "type": "String"}]}], "objs": [], "lists": [], "out": ["ФИО: Кудрявский Никита Сергеевич", "Группа: БОМ31ТВР", "Вариант: 9", "", "1 - задача 11 | 2 - задача 27 | 3 - задача 51 | 4 - задача 59 | 0 - выход", "\u0001Выбор: 2"], "focus": []}, {"title": "Диспетчер → задача 27", "text": "<p>В <code>runTask<\/code> пришло \"2\" – подходит <code>case \"2\", \"27\"<\/code>.<\/p>", "file": "Hello.java", "lines": [36, 36], "frames": [{"name": "main(args)", "vars": [{"name": "args", "arr": [], "hl": [], "marks": {}, "type": "String[]"}, {"name": "choice", "value": "\"2\"", "type": "String"}]}, {"name": "runTask(\"2\")", "vars": [{"name": "n", "value": "\"2\"", "type": "String"}]}], "objs": [], "lists": [], "out": ["ФИО: Кудрявский Никита Сергеевич", "Группа: БОМ31ТВР", "Вариант: 9", "", "1 - задача 11 | 2 - задача 27 | 3 - задача 51 | 4 - задача 59 | 0 - выход", "\u0001Выбор: 2"], "focus": []}, {"title": "Задача 27: читаем A", "text": "<p>Записки нет, поэтому <code>readDouble<\/code> спрашивает <b>с клавиатуры<\/b>. Ты ввёл 2.<\/p>", "file": "Hello.java", "lines": [61, 61], "frames": [{"name": "main(args)", "vars": [{"name": "args", "arr": [], "hl": [], "marks": {}, "type": "String[]"}, {"name": "choice", "value": "\"2\"", "type": "String"}]}, {"name": "runTask(\"2\")", "vars": [{"name": "n", "value": "\"2\"", "type": "String"}]}, {"name": "task27()", "vars": [{"name": "a", "value": "2.0", "type": "double"}]}], "objs": [], "lists": [], "out": ["ФИО: Кудрявский Никита Сергеевич", "Группа: БОМ31ТВР", "Вариант: 9", "", "1 - задача 11 | 2 - задача 27 | 3 - задача 51 | 4 - задача 59 | 0 - выход", "\u0001Выбор: 2", "\u0001Число A: 2"], "focus": []}, {"title": "Первое умножение: A²", "text": "<p><code>p = a * a<\/code> → 2 × 2 = <b>4<\/b>. <code>p<\/code> – та самая вспомогательная переменная.<\/p>", "file": "Hello.java", "lines": [62, 63], "frames": [{"name": "main(args)", "vars": [{"name": "args", "arr": [], "hl": [], "marks": {}, "type": "String[]"}, {"name": "choice", "value": "\"2\"", "type": "String"}]}, {"name": "runTask(\"2\")", "vars": [{"name": "n", "value": "\"2\"", "type": "String"}]}, {"name": "task27()", "vars": [{"name": "a", "value": "2.0", "type": "double"}, {"name": "p", "value": "4.0", "type": "double"}]}], "objs": [], "lists": [], "out": ["ФИО: Кудрявский Никита Сергеевич", "Группа: БОМ31ТВР", "Вариант: 9", "", "1 - задача 11 | 2 - задача 27 | 3 - задача 51 | 4 - задача 59 | 0 - выход", "\u0001Выбор: 2", "\u0001Число A: 2", "A^2 = 4.0"], "focus": []}, {"title": "Второе умножение: A⁴", "text": "<p><code>p = p * p<\/code> → 4 × 4 = <b>16<\/b>. Старое значение p заменилось новым.<\/p>", "file": "Hello.java", "lines": [64, 65], "frames": [{"name": "main(args)", "vars": [{"name": "args", "arr": [], "hl": [], "marks": {}, "type": "String[]"}, {"name": "choice", "value": "\"2\"", "type": "String"}]}, {"name": "runTask(\"2\")", "vars": [{"name": "n", "value": "\"2\"", "type": "String"}]}, {"name": "task27()", "vars": [{"name": "a", "value": "2.0", "type": "double"}, {"name": "p", "value": "16.0", "type": "double"}]}], "objs": [], "lists": [], "out": ["ФИО: Кудрявский Никита Сергеевич", "Группа: БОМ31ТВР", "Вариант: 9", "", "1 - задача 11 | 2 - задача 27 | 3 - задача 51 | 4 - задача 59 | 0 - выход", "\u0001Выбор: 2", "\u0001Число A: 2", "A^2 = 4.0", "A^4 = 16.0"], "focus": []}, {"title": "Третье умножение: A⁸", "text": "<p>Ещё раз <code>p = p * p<\/code> → 16 × 16 = <b>256<\/b>. Три умножения – и готово 2⁸.<\/p>", "file": "Hello.java", "lines": [66, 67], "frames": [{"name": "main(args)", "vars": [{"name": "args", "arr": [], "hl": [], "marks": {}, "type": "String[]"}, {"name": "choice", "value": "\"2\"", "type": "String"}]}, {"name": "runTask(\"2\")", "vars": [{"name": "n", "value": "\"2\"", "type": "String"}]}, {"name": "task27()", "vars": [{"name": "a", "value": "2.0", "type": "double"}, {"name": "p", "value": "256.0", "type": "double"}]}], "objs": [], "lists": [], "out": ["ФИО: Кудрявский Никита Сергеевич", "Группа: БОМ31ТВР", "Вариант: 9", "", "1 - задача 11 | 2 - задача 27 | 3 - задача 51 | 4 - задача 59 | 0 - выход", "\u0001Выбор: 2", "\u0001Число A: 2", "A^2 = 4.0", "A^4 = 16.0", "A^8 = 256.0"], "focus": []}, {"title": "Меню снова → задача 51", "text": "<p>Задача закончилась – <code>while<\/code> пошёл на новый круг, меню снова. Ввёл 3 → <code>task51<\/code>. Ввёл A = 4 и B = 9. Тип <code>int<\/code> – целые числа.<\/p>", "file": "Hello.java", "lines": [72, 73], "frames": [{"name": "main(args)", "vars": [{"name": "args", "arr": [], "hl": [], "marks": {}, "type": "String[]"}, {"name": "choice", "value": "\"3\"", "type": "String"}]}, {"name": "runTask(\"3\")", "vars": [{"name": "n", "value": "\"3\"", "type": "String"}]}, {"name": "task51()", "vars": [{"name": "a", "value": "4", "type": "int"}, {"name": "b", "value": "9", "type": "int"}]}], "objs": [], "lists": [], "out": ["ФИО: Кудрявский Никита Сергеевич", "Группа: БОМ31ТВР", "Вариант: 9", "", "1 - задача 11 | 2 - задача 27 | 3 - задача 51 | 4 - задача 59 | 0 - выход", "\u0001Выбор: 2", "\u0001Число A: 2", "A^2 = 4.0", "A^4 = 16.0", "A^8 = 256.0", "", "1 - задача 11 | 2 - задача 27 | 3 - задача 51 | 4 - задача 59 | 0 - выход", "\u0001Выбор: 3", "\u0001A: 4", "\u0001B: 9"], "focus": []}, {"title": "A не равно B?", "text": "<p><code>a != b<\/code> → 4 ≠ 9 – <b>правда<\/b>. Идём в первую ветку <code>if<\/code>, а <code>else<\/code> пропускаем.<\/p>", "file": "Hello.java", "lines": [74, 74], "frames": [{"name": "main(args)", "vars": [{"name": "args", "arr": [], "hl": [], "marks": {}, "type": "String[]"}, {"name": "choice", "value": "\"3\"", "type": "String"}]}, {"name": "runTask(\"3\")", "vars": [{"name": "n", "value": "\"3\"", "type": "String"}]}, {"name": "task51()", "vars": [{"name": "a", "value": "4", "type": "int"}, {"name": "b", "value": "9", "type": "int"}]}], "objs": [], "lists": [], "out": ["ФИО: Кудрявский Никита Сергеевич", "Группа: БОМ31ТВР", "Вариант: 9", "", "1 - задача 11 | 2 - задача 27 | 3 - задача 51 | 4 - задача 59 | 0 - выход", "\u0001Выбор: 2", "\u0001Число A: 2", "A^2 = 4.0", "A^4 = 16.0", "A^8 = 256.0", "", "1 - задача 11 | 2 - задача 27 | 3 - задача 51 | 4 - задача 59 | 0 - выход", "\u0001Выбор: 3", "\u0001A: 4", "\u0001B: 9"], "focus": []}, {"title": "Ищем большее", "text": "<p><code>Math.max(4, 9)<\/code> → <b>9<\/b>. Кладём в коробочку <code>max<\/code>.<\/p>", "file": "Hello.java", "lines": [75, 75], "frames": [{"name": "main(args)", "vars": [{"name": "args", "arr": [], "hl": [], "marks": {}, "type": "String[]"}, {"name": "choice", "value": "\"3\"", "type": "String"}]}, {"name": "runTask(\"3\")", "vars": [{"name": "n", "value": "\"3\"", "type": "String"}]}, {"name": "task51()", "vars": [{"name": "a", "value": "4", "type": "int"}, {"name": "b", "value": "9", "type": "int"}, {"name": "max", "value": "9", "type": "int"}]}], "objs": [], "lists": [], "out": ["ФИО: Кудрявский Никита Сергеевич", "Группа: БОМ31ТВР", "Вариант: 9", "", "1 - задача 11 | 2 - задача 27 | 3 - задача 51 | 4 - задача 59 | 0 - выход", "\u0001Выбор: 2", "\u0001Число A: 2", "A^2 = 4.0", "A^4 = 16.0", "A^8 = 256.0", "", "1 - задача 11 | 2 - задача 27 | 3 - задача 51 | 4 - задача 59 | 0 - выход", "\u0001Выбор: 3", "\u0001A: 4", "\u0001B: 9"], "focus": []}, {"title": "Обеим – большее", "text": "<p><code>a = max; b = max;<\/code> – теперь обе равны 9. Коробочка <code>max<\/code> жила только внутри фигурных скобок <code>if<\/code> и исчезла.<\/p>", "file": "Hello.java", "lines": [76, 82], "frames": [{"name": "main(args)", "vars": [{"name": "args", "arr": [], "hl": [], "marks": {}, "type": "String[]"}, {"name": "choice", "value": "\"3\"", "type": "String"}]}, {"name": "runTask(\"3\")", "vars": [{"name": "n", "value": "\"3\"", "type": "String"}]}, {"name": "task51()", "vars": [{"name": "a", "value": "9", "type": "int"}, {"name": "b", "value": "9", "type": "int"}]}], "objs": [], "lists": [], "out": ["ФИО: Кудрявский Никита Сергеевич", "Группа: БОМ31ТВР", "Вариант: 9", "", "1 - задача 11 | 2 - задача 27 | 3 - задача 51 | 4 - задача 59 | 0 - выход", "\u0001Выбор: 2", "\u0001Число A: 2", "A^2 = 4.0", "A^4 = 16.0", "A^8 = 256.0", "", "1 - задача 11 | 2 - задача 27 | 3 - задача 51 | 4 - задача 59 | 0 - выход", "\u0001Выбор: 3", "\u0001A: 4", "\u0001B: 9", "A = 9, B = 9"], "focus": []}, {"title": "Задача про точки", "text": "<p>Ввёл 4 → <code>task59<\/code>. Точки на линейке: A = 0, B = −3, C = 2.<\/p>", "file": "Hello.java", "lines": [87, 89], "frames": [{"name": "main(args)", "vars": [{"name": "args", "arr": [], "hl": [], "marks": {}, "type": "String[]"}, {"name": "choice", "value": "\"4\"", "type": "String"}]}, {"name": "runTask(\"4\")", "vars": [{"name": "n", "value": "\"4\"", "type": "String"}]}, {"name": "task59()", "vars": [{"name": "a", "value": "0.0", "type": "double"}, {"name": "b", "value": "-3.0", "type": "double"}, {"name": "c", "value": "2.0", "type": "double"}]}], "objs": [], "lists": [], "out": ["ФИО: Кудрявский Никита Сергеевич", "Группа: БОМ31ТВР", "Вариант: 9", "", "1 - задача 11 | 2 - задача 27 | 3 - задача 51 | 4 - задача 59 | 0 - выход", "\u0001Выбор: 2", "\u0001Число A: 2", "A^2 = 4.0", "A^4 = 16.0", "A^8 = 256.0", "", "1 - задача 11 | 2 - задача 27 | 3 - задача 51 | 4 - задача 59 | 0 - выход", "\u0001Выбор: 3", "\u0001A: 4", "\u0001B: 9", "A = 9, B = 9", "", "1 - задача 11 | 2 - задача 27 | 3 - задача 51 | 4 - задача 59 | 0 - выход", "\u0001Выбор: 4", "\u0001Точка A: 0", "\u0001Точка B: -3", "\u0001Точка C: 2"], "focus": []}, {"title": "Считаем расстояния", "text": "<p>Расстояние = модуль разности. |−3 − 0| = <b>3<\/b>, |2 − 0| = <b>2<\/b>.<\/p>", "file": "Hello.java", "lines": [90, 91], "frames": [{"name": "main(args)", "vars": [{"name": "args", "arr": [], "hl": [], "marks": {}, "type": "String[]"}, {"name": "choice", "value": "\"4\"", "type": "String"}]}, {"name": "runTask(\"4\")", "vars": [{"name": "n", "value": "\"4\"", "type": "String"}]}, {"name": "task59()", "vars": [{"name": "a", "value": "0.0", "type": "double"}, {"name": "b", "value": "-3.0", "type": "double"}, {"name": "c", "value": "2.0", "type": "double"}, {"name": "distB", "value": "3.0", "type": "double"}, {"name": "distC", "value": "2.0", "type": "double"}]}], "objs": [], "lists": [], "out": ["ФИО: Кудрявский Никита Сергеевич", "Группа: БОМ31ТВР", "Вариант: 9", "", "1 - задача 11 | 2 - задача 27 | 3 - задача 51 | 4 - задача 59 | 0 - выход", "\u0001Выбор: 2", "\u0001Число A: 2", "A^2 = 4.0", "A^4 = 16.0", "A^8 = 256.0", "", "1 - задача 11 | 2 - задача 27 | 3 - задача 51 | 4 - задача 59 | 0 - выход", "\u0001Выбор: 3", "\u0001A: 4", "\u0001B: 9", "A = 9, B = 9", "", "1 - задача 11 | 2 - задача 27 | 3 - задача 51 | 4 - задача 59 | 0 - выход", "\u0001Выбор: 4", "\u0001Точка A: 0", "\u0001Точка B: -3", "\u0001Точка C: 2"], "focus": []}, {"title": "Кто ближе?", "text": "<p><code>distB &lt; distC<\/code> → 3 &lt; 2 – нет. Проверяем <code>else if<\/code>: <code>distC &lt; distB<\/code> → 2 &lt; 3 – <b>да<\/b>. Печатаем «Ближе точка C». Последний <code>else<\/code> уже не проверяется.<\/p>", "file": "Hello.java", "lines": [94, 95], "frames": [{"name": "main(args)", "vars": [{"name": "args", "arr": [], "hl": [], "marks": {}, "type": "String[]"}, {"name": "choice", "value": "\"4\"", "type": "String"}]}, {"name": "runTask(\"4\")", "vars": [{"name": "n", "value": "\"4\"", "type": "String"}]}, {"name": "task59()", "vars": [{"name": "a", "value": "0.0", "type": "double"}, {"name": "b", "value": "-3.0", "type": "double"}, {"name": "c", "value": "2.0", "type": "double"}, {"name": "distB", "value": "3.0", "type": "double"}, {"name": "distC", "value": "2.0", "type": "double"}]}], "objs": [], "lists": [], "out": ["ФИО: Кудрявский Никита Сергеевич", "Группа: БОМ31ТВР", "Вариант: 9", "", "1 - задача 11 | 2 - задача 27 | 3 - задача 51 | 4 - задача 59 | 0 - выход", "\u0001Выбор: 2", "\u0001Число A: 2", "A^2 = 4.0", "A^4 = 16.0", "A^8 = 256.0", "", "1 - задача 11 | 2 - задача 27 | 3 - задача 51 | 4 - задача 59 | 0 - выход", "\u0001Выбор: 3", "\u0001A: 4", "\u0001B: 9", "A = 9, B = 9", "", "1 - задача 11 | 2 - задача 27 | 3 - задача 51 | 4 - задача 59 | 0 - выход", "\u0001Выбор: 4", "\u0001Точка A: 0", "\u0001Точка B: -3", "\u0001Точка C: 2", "Ближе точка C, расстояние: 2.0"], "focus": []}, {"title": "Выход", "text": "<p>Ввёл 0 → <code>choice.equals(\"0\")<\/code> – правда → <code>break<\/code> выпрыгивает из <code>while<\/code>.<\/p><p><code>main<\/code> закончился – программа завершена. Всё!<\/p>", "file": "Hello.java", "lines": [27, 27], "frames": [{"name": "main(args)", "vars": [{"name": "args", "arr": [], "hl": [], "marks": {}, "type": "String[]"}, {"name": "choice", "value": "\"0\"", "type": "String"}]}], "objs": [], "lists": [], "out": ["ФИО: Кудрявский Никита Сергеевич", "Группа: БОМ31ТВР", "Вариант: 9", "", "1 - задача 11 | 2 - задача 27 | 3 - задача 51 | 4 - задача 59 | 0 - выход", "\u0001Выбор: 2", "\u0001Число A: 2", "A^2 = 4.0", "A^4 = 16.0", "A^8 = 256.0", "", "1 - задача 11 | 2 - задача 27 | 3 - задача 51 | 4 - задача 59 | 0 - выход", "\u0001Выбор: 3", "\u0001A: 4", "\u0001B: 9", "A = 9, B = 9", "", "1 - задача 11 | 2 - задача 27 | 3 - задача 51 | 4 - задача 59 | 0 - выход", "\u0001Выбор: 4", "\u0001Точка A: 0", "\u0001Точка B: -3", "\u0001Точка C: 2", "Ближе точка C, расстояние: 2.0", "", "1 - задача 11 | 2 - задача 27 | 3 - задача 51 | 4 - задача 59 | 0 - выход", "\u0001Выбор: 0"], "focus": []}]};
+let i = 0;
+try { const s = parseInt(localStorage.getItem('anim:' + D.key)); if (s >= 0 && s < D.steps.length) i = s; } catch (e) {}
+
+const KW = new Set('abstract boolean break case catch class default do double else extends final for if implements import instanceof int interface long new private protected public return static super switch this throw try void while var'.split(' '));
+const TYPES = new Set('String Scanner Locale Arrays ArrayList Objects Math System Integer Double Object Runnable IllegalArgumentException'.split(' '));
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function hlLine(line){
+  let out='', j=0;
+  while (j < line.length){
+    const rest = line.slice(j);
+    if (rest.startsWith('//')) { out += '<span class="co">'+esc(rest)+'</span>'; break; }
+    if (rest.startsWith('/*') || /^\s*\*/.test(line) && j===0 && line.trim().startsWith('*')) { out += '<span class="co">'+esc(rest)+'</span>'; break; }
+    const ch = line[j];
+    if (ch === '"') { let k=j+1; while(k<line.length && (line[k]!=='"' || line[k-1]==='\\')) k++; out+='<span class="st">'+esc(line.slice(j,k+1))+'</span>'; j=k+1; continue; }
+    const m = rest.match(/^[A-Za-z_][A-Za-z0-9_]*/);
+    if (m) { const w=m[0]; out += KW.has(w)?'<span class="kw">'+w+'</span>':(TYPES.has(w)||/^[A-Z]/.test(w)?'<span class="ty">'+w+'</span>':w); j+=w.length; continue; }
+    const n = rest.match(/^\d+(\.\d+)?/);
+    if (n) { out+='<span class="nu">'+n[0]+'</span>'; j+=n[0].length; continue; }
+    out += esc(ch); j++;
+  }
+  return out;
+}
+const rendered = {};
+function codeHtml(file){
+  if (rendered[file]) return rendered[file];
+  const lines = D.files[file].split('\n');
+  return rendered[file] = lines.map((l,k)=>'<div class="ln" data-n="'+(k+1)+'"><span class="n">'+(k+1)+'</span><span>'+hlLine(l)+'</span></div>').join('');
+}
+let shownFile = null;
+function val(v){ return typeof v === 'string' ? v : JSON.stringify(v); }
+function frameMap(s){ const m={}; (s.frames||[]).forEach((f,fi)=>f.vars.forEach(v=>m[fi+':'+f.name+':'+v.name]=JSON.stringify(v))); return m; }
+function objMap(s){ const m={}; (s.objs||[]).forEach(o=>m[o.id]=o); return m; }
+
+function varHtml(v, changed){
+  let body;
+  if (v.arr) {
+    body = !v.arr.length ? '<div class="empty">пустой – ни одной ячейки</div>' : '<div class="arr">' + v.arr.map((x,k)=>{
+      const on = (v.hl||[]).includes(k);
+      const mk = (v.marks && v.marks[k]) ? v.marks[k] : '';
+      return '<div class="cell'+(on?' on':'')+'"><span class="mk">'+esc(mk)+'</span><span class="box">'+esc(String(x))+'</span><span class="ix">['+k+']</span></div>';
+    }).join('') + '</div>';
+    return '<div class="var'+(changed?' flash':'')+'" style="flex-direction:column;align-items:stretch"><div style="display:flex;gap:8px"><span class="k">'+esc(v.name)+'</span>'+(v.type?'<span class="t">'+esc(v.type)+'</span>':'')+'</div>'+body+'</div>';
+  }
+  return '<div class="var'+(changed?' flash':'')+'"><span class="k">'+esc(v.name)+'</span><span class="v">'+esc(val(v.value))+'</span>'+(v.type?'<span class="t">'+esc(v.type)+'</span>':'')+'</div>';
+}
+
+function render(){
+  const s = D.steps[i], p = i>0 ? D.steps[i-1] : null;
+  document.getElementById('title').textContent = D.title;
+  document.getElementById('counter').textContent = 'Шаг ' + (i+1) + ' из ' + D.steps.length;
+  document.getElementById('bar').style.width = ((i+1)/D.steps.length*100)+'%';
+  document.getElementById('prev').disabled = i===0;
+  document.getElementById('next').textContent = i===D.steps.length-1 ? 'Сначала ↺' : 'Дальше →';
+
+  // код
+  const files = Object.keys(D.files);
+  document.getElementById('tabs').innerHTML = files.map(f=>'<span class="tab'+(f===s.file?' on':'')+'">'+esc(f)+'</span>').join('');
+  const L = document.getElementById('lines');
+  if (shownFile !== s.file) { L.innerHTML = codeHtml(s.file); shownFile = s.file; }
+  L.querySelectorAll('.ln').forEach(el=>{
+    const n = +el.dataset.n;
+    el.classList.toggle('hl', s.lines && n>=s.lines[0] && n<=s.lines[1]);
+  });
+  if (s.lines) {
+    const target = L.querySelector('.ln[data-n="'+s.lines[0]+'"]');
+    if (target) L.scrollTop = Math.max(0, target.offsetTop - L.clientHeight*0.3);
+  }
+
+  // правая часть
+  const pf = p ? frameMap(p) : {}, po = p ? objMap(p) : {};
+  let h = '<div class="explain"><h2>'+s.title+'</h2>'+s.text+'</div>';
+
+  if (s.frames && s.frames.length){
+    h += '<div class="sect">Кто сейчас работает (вызовы методов)</div><div class="row">';
+    s.frames.forEach((f,fi)=>{
+      const top = fi===s.frames.length-1;
+      h += '<div class="frame'+(top?' top':'')+'"><div class="fh"><span>'+esc(f.name)+'</span><small>'+(top?'работает сейчас':'ждёт')+'</small></div><div class="vars">';
+      if (!f.vars.length) h += '<div class="empty">переменных пока нет</div>';
+      f.vars.forEach(v=>{ const key=fi+':'+f.name+':'+v.name; h += varHtml(v, p && pf[key]!==JSON.stringify(v)); });
+      h += '</div></div>';
+    });
+    h += '</div>';
+  }
+  if (s.lists && s.lists.length){
+    s.lists.forEach(l=>{
+      h += '<div class="sect">'+esc(l.title)+'</div><div class="list">';
+      if (!l.items.length) h += '<span class="empty">пусто</span>';
+      l.items.forEach((it,k)=>{ h += '<span class="chip'+((l.hl||[]).includes(k)?' on':'')+'">'+esc(it)+'</span>'; });
+      h += '</div>';
+    });
+  }
+  if (s.objs && s.objs.length){
+    h += '<div class="sect">Объекты в памяти</div><div class="objs">';
+    s.objs.forEach(o=>{
+      const old = po[o.id];
+      h += '<div class="obj'+((s.focus||[]).includes(o.id)?' focus':'')+'"><div class="oh"><span>'+esc(o.cls)+'</span>'+(o.parent?'<small>наследник '+esc(o.parent)+'</small>':'')+'</div>';
+      if (o.tags && o.tags.length) h += '<div class="tags">'+o.tags.map(t=>'<span class="tag">'+esc(t)+'</span>').join('')+'</div>';
+      h += '<div class="vars">';
+      o.fields.forEach(fv=>{
+        const changed = old && JSON.stringify((old.fields.find(x=>x[0]===fv[0])||[])[1]) !== JSON.stringify(fv[1]);
+        h += '<div class="var'+(changed?' flash':'')+'"><span class="k">'+esc(fv[0])+'</span><span class="v">'+esc(String(fv[1]))+'</span></div>';
+      });
+      h += '</div></div>';
+    });
+    h += '</div>';
+  }
+  h += '<div class="sect">Экран (консоль)</div><div class="console">';
+  const prevLen = p ? (p.out||[]).length : 0;
+  const out = s.out || [];
+  if (!out.length) h += '<span class="empty" style="color:#777">пока ничего не напечатано</span>';
+  out.forEach((ln,k)=>{
+    const isIn = ln.startsWith('\u0001');
+    const txt = isIn ? ln.slice(1) : ln;
+    h += '<div class="'+(k>=prevLen?'new ':'')+(isIn?'in':'')+'">'+(txt===''?'&nbsp;':esc(txt))+'</div>';
+  });
+  h += '</div><div class="hint">Листай кнопками внизу или стрелками ← → на клавиатуре</div>';
+  const side = document.getElementById('side');
+  side.innerHTML = h;
+  side.scrollTop = 0;
+  const con = side.querySelector('.console'); if (con) con.scrollTop = con.scrollHeight;
+  try { localStorage.setItem('anim:' + D.key, i); } catch (e) {}
+}
+function go(d){ i = (i===D.steps.length-1 && d>0) ? 0 : Math.max(0, Math.min(D.steps.length-1, i+d)); render(); }
+document.getElementById('next').onclick = ()=>go(1);
+document.getElementById('prev').onclick = ()=>go(-1);
+document.addEventListener('keydown', e=>{ if (e.key==='ArrowRight'||e.key===' ') { e.preventDefault(); go(1); } if (e.key==='ArrowLeft') go(-1); });
+render();
+</script>
+</body>
+</html>

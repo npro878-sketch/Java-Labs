@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ЛР4 — наследование и полиморфизм (пошагово)</title>
+<style>
+:root{
+  --bg:#f4f1ea; --panel:#fffdf8; --ink:#1f2328; --muted:#6b6f76; --line:#e2ddd2;
+  --accent:#d9480f; --accent-soft:#fff0e6; --blue:#1c64b8; --blue-soft:#e8f0fb;
+  --green:#2b8a3e; --green-soft:#e9f7ec;
+  --code-bg:#1e2127; --code-ink:#d7dae0; --code-muted:#5c6370; --code-hl:#3a3f4b;
+  --kw:#c678dd; --str:#98c379; --num:#d19a66; --com:#7f848e; --type:#e5c07b;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:16px;padding:12px 20px;border-bottom:1px solid var(--line);background:var(--panel)}
+header h1{font-size:17px;margin:0;font-weight:650;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.counter{font-variant-numeric:tabular-nums;color:var(--muted);font-size:14px;white-space:nowrap}
+.progress{height:4px;background:var(--line)}
+.progress>div{height:100%;background:var(--accent);transition:width .35s ease}
+main{flex:1;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);min-height:0}
+.code{background:var(--code-bg);color:var(--code-ink);display:flex;flex-direction:column;min-height:0}
+.tabs{display:flex;gap:2px;padding:8px 10px 0;background:#16181d;overflow-x:auto}
+.tab{font:13px/1 ui-monospace,Consolas,"Courier New",monospace;padding:8px 12px;border-radius:6px 6px 0 0;color:var(--code-muted);background:transparent}
+.tab.on{background:var(--code-bg);color:var(--code-ink)}
+.lines{flex:1;overflow:auto;padding:10px 0 40vh;font:13px/1.6 ui-monospace,Consolas,"Courier New",monospace;scroll-behavior:smooth}
+.ln{display:flex;white-space:pre;padding-right:14px;transition:background .3s}
+.ln .n{width:44px;flex:none;text-align:right;padding-right:14px;color:var(--code-muted);user-select:none}
+.ln.hl{background:var(--code-hl);box-shadow:inset 3px 0 0 var(--accent)}
+.ln.hl .n{color:#fff}
+.ln.dim{opacity:.45}
+.kw{color:var(--kw)} .st{color:var(--str)} .nu{color:var(--num)} .co{color:var(--com);font-style:italic} .ty{color:var(--type)}
+.side{display:flex;flex-direction:column;min-height:0;overflow:auto;padding:18px 20px 90px;gap:16px}
+.explain{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;box-shadow:0 1px 0 rgba(0,0,0,.03)}
+.explain h2{margin:0 0 6px;font-size:18px;line-height:1.3}
+.explain p{margin:6px 0}
+.explain code,.mono{font-family:ui-monospace,Consolas,"Courier New",monospace;font-size:.92em;background:#f1ece2;padding:1px 5px;border-radius:4px}
+.explain b{color:var(--accent)}
+.sect{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:2px 0 -6px;font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.frame{background:var(--panel);border:1px solid var(--line);border-radius:10px;min-width:180px;flex:1 1 220px;overflow:hidden;animation:pop .35s ease}
+.frame.top{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue-soft)}
+.frame .fh{font:600 13px/1 ui-monospace,Consolas,monospace;padding:8px 10px;background:var(--blue-soft);color:var(--blue);display:flex;justify-content:space-between;gap:8px}
+.frame .fh small{font-weight:400;color:var(--muted);font-family:inherit}
+.vars{padding:6px 10px 8px}
+.var{display:flex;gap:8px;align-items:baseline;padding:4px 0;border-bottom:1px dashed var(--line)}
+.var:last-child{border-bottom:0}
+.var .k{font:13px ui-monospace,Consolas,monospace;color:var(--muted);min-width:70px}
+.var .v{font:600 14px ui-monospace,Consolas,monospace;word-break:break-word}
+.var .t{font-size:11px;color:var(--muted);margin-left:auto;white-space:nowrap}
+.flash{animation:flash 1.1s ease}
+.arr{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.cell{display:flex;flex-direction:column;align-items:center;min-width:38px}
+.cell .box{border:1.5px solid #c9c2b4;border-radius:6px;padding:4px 8px;font:600 14px ui-monospace,Consolas,monospace;background:#fff;min-width:38px;text-align:center;transition:all .3s}
+.cell.on .box{border-color:var(--accent);background:var(--accent-soft)}
+.cell .ix{font:11px ui-monospace,monospace;color:var(--muted)}
+.cell .mk{font:600 11px ui-monospace,monospace;color:var(--blue);min-height:14px}
+.objs{display:flex;flex-wrap:wrap;gap:10px}
+.obj{background:var(--panel);border:1.5px solid var(--line);border-radius:10px;min-width:170px;flex:0 1 auto;overflow:hidden;animation:pop .35s ease;transition:border-color .3s, box-shadow .3s}
+.obj.focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.obj .oh{padding:7px 10px;background:#f1ece2;font:600 13px ui-monospace,Consolas,monospace;display:flex;gap:8px;justify-content:space-between}
+.obj .oh small{font-weight:400;color:var(--muted)}
+.obj .tags{padding:4px 10px 0;display:flex;gap:4px;flex-wrap:wrap}
+.tag{font:11px ui-monospace,monospace;background:var(--blue-soft);color:var(--blue);padding:1px 6px;border-radius:10px}
+.obj .vars{padding:4px 10px 8px}
+.list{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.list .lh{font:600 13px ui-monospace,monospace;color:var(--muted);margin-right:6px}
+.chip{font:600 13px ui-monospace,Consolas,monospace;border:1.5px solid #c9c2b4;border-radius:8px;padding:4px 9px;background:#fff;animation:pop .35s ease}
+.chip.on{border-color:var(--accent);background:var(--accent-soft)}
+.console{background:#111317;color:#e6e6e6;border-radius:10px;padding:10px 12px;font:13px/1.55 ui-monospace,Consolas,"Courier New",monospace;white-space:pre-wrap;min-height:60px;max-height:260px;overflow:auto}
+.console .new{color:#ffd8a8;animation:fadein .5s ease}
+.console .in{color:#8ce99a}
+.empty{color:var(--muted);font-style:italic;font-size:13px}
+footer{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:10px;padding:12px;background:linear-gradient(transparent,var(--bg) 35%);pointer-events:none}
+footer button{pointer-events:auto;font:600 15px/1 inherit;font-family:inherit;padding:12px 22px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+footer button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+footer button:disabled{opacity:.4;cursor:default}
+footer button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.hint{font-size:12px;color:var(--muted);text-align:center;margin-top:-6px}
+@keyframes pop{from{opacity:0;transform:translateY(6px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes flash{0%{background:#ffe8cc}100%{background:transparent}}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+@media (max-width:860px){
+  main{grid-template-columns:minmax(0,1fr);grid-template-rows:42vh auto}
+  .lines{padding-bottom:20px}
+  .side{overflow:visible;padding:14px 16px 90px}
+  header{padding:10px 16px}
+}
+</style>
+</head>
+<body>
+<header><h1 id="title"></h1><span class="counter" id="counter"></span></header>
+<div class="progress"><div id="bar"></div></div>
+<main>
+  <section class="code"><div class="tabs" id="tabs"></div><div class="lines" id="lines"></div></section>
+  <section class="side" id="side"></section>
+</main>
+<footer>
+  <button id="prev">← Назад</button>
+  <button id="next" class="primary">Дальше →</button>
+</footer>
+<script>
+const D = {"key": "lr4", "title": "ЛР4 — наследование и полиморфизм (пошагово)", "files": {"Practice04.java": "import java.util.Scanner;  // Scanner - чтение с клавиатуры\n\n// Order - «заказ вообще». От него наследуются три конкретных вида заказа.\n// Класс не final - значит, от него можно наследоваться.\nclass Order {\n    // protected - поле видно в этом классе и в наследниках\n    protected String customer;  // кто заказал\n    protected double price;     // сумма заказа в рублях\n\n    // Конструктор базового класса: заполняет общие поля\n    public Order(String customer, double price) {\n        this.customer = customer;\n        this.price = price;\n    }\n\n    // info() - общая информация о любом заказе.\n    // final - наследники не могут его переопределить (изменить)\n    public final String info() {\n        return \"Клиент: \" + customer + \", сумма: \" + price + \" руб.\";\n    }\n\n    // describe() - метод поведения. Каждый наследник напишет свою версию\n    public String describe() {\n        return \"Обычный заказ\";\n    }\n}\n\n// extends Order - «Online - это тоже Order, плюс что-то своё»\nclass Online extends Order {\n    private String address;  // дополнительное поле: адрес доставки\n\n    public Online(String customer, double price, String address) {\n        super(customer, price);  // super(...) - вызвать конструктор Order и заполнить общие поля\n        this.address = address;  // а своё поле заполняем сами\n    }\n\n    @Override  // переопределяем describe() из Order своей версией\n    public String describe() {\n        return \"Онлайн-заказ, доставка по адресу: \" + address;\n    }\n}\n\nclass Store extends Order {\n    private String pickupCode;  // дополнительное поле: код для самовывоза\n\n    public Store(String customer, double price, String pickupCode) {\n        super(customer, price);\n        this.pickupCode = pickupCode;\n    }\n\n    @Override\n    public String describe() {\n        return \"Заказ в магазине, самовывоз по коду: \" + pickupCode;\n    }\n}\n\nclass Subscription extends Order {\n    private int period;  // дополнительное поле: срок подписки в месяцах\n\n    public Subscription(String customer, double price, int period) {\n        super(customer, price);\n        this.period = period;\n    }\n\n    // Геттер: поле private, а метод processSubscriptions должен узнать срок\n    public int getPeriod() {\n        return period;\n    }\n\n    @Override\n    public String describe() {\n        return \"Подписка на \" + period + \" мес. (\" + price + \" руб. в месяц)\";\n    }\n}\n\npublic class Practice04 {\n    public static void main(String[] args) {\n        System.out.println(\"Кудрявский Никита Сергеевич, БОМ31ТВР, вариант 9\");\n\n        // Срок подписки вводит пользователь - чтобы прогоны отличались\n        Scanner sc = new Scanner(System.in);\n        System.out.print(\"Введите срок подписки (мес.): \");\n        int months = sc.nextInt();\n\n        // Массив базового типа Order, а внутри - объекты разных наследников.\n        // Так можно, потому что Online, Store и Subscription - это тоже Order\n        Order[] orders = {\n                new Online(\"Анна\", 1500, \"ул. Ленина, 10\"),\n                new Store(\"Борис\", 800, \"A-123\"),\n                new Subscription(\"Виктор\", 300, months),\n                new Online(\"Галина\", 2300, \"ул. Мира, 5\"),\n                new Store(\"Денис\", 450, \"B-777\")\n        };\n\n        // Полиморфизм: для каждого заказа вызываем describe(),\n        // а Java сама выбирает нужную версию - по тому, какой это объект на самом деле\n        System.out.println(\"\\n=== Все заказы ===\");\n        for (int i = 0; i < orders.length; i++) {\n            System.out.println((i + 1) + \". \" + orders[i].info());\n            System.out.println(\"   \" + orders[i].describe());\n        }\n\n        System.out.println(\"\\n=== Обработка подписок ===\");\n        processSubscriptions(orders);\n    }\n\n    // Отдельный метод: обрабатывает только подписки.\n    // instanceof проверяет «это подписка?»; если да - сразу кладёт её в переменную s\n    // (это и есть pattern matching: проверка + приведение типа в одном действии)\n    static void processSubscriptions(Order[] orders) {\n        for (Order o : orders) {\n            if (o instanceof Subscription s) {\n                double total = s.price * s.getPeriod();  // цена в месяц × число месяцев\n                System.out.println(\"Подписка клиента \" + s.customer + \": \"\n                        + s.getPeriod() + \" мес. x \" + s.price + \" руб. = \" + total + \" руб.\");\n            }\n        }\n    }\n}"}, "steps": [{"title": "Что сейчас будет", "text": "<p>Служба заказов. <code>Order<\/code> – <b>родитель<\/b>, «заказ вообще» (клиент и сумма). Три <b>ребёнка<\/b>: <code>Online<\/code> (+ адрес), <code>Store<\/code> (+ код), <code>Subscription<\/code> (+ срок).<\/p><p>Посмотрим, как дети получают поля от родителя через <code>super<\/code> и как одна команда <code>describe()<\/code> даёт разные ответы – <b>полиморфизм<\/b>.<\/p>", "file": "Practice04.java", "lines": null, "frames": [], "objs": [], "lists": [], "out": [], "focus": []}, {"title": "Родитель Order", "text": "<p>У родителя 2 поля (<code>protected<\/code> – видят дети), конструктор, <code>info()<\/code> и <code>describe()<\/code>.<\/p><p><code>info()<\/code> помечен <b>final<\/b> – «запечатан», дети не смогут его переписать.<\/p>", "file": "Practice04.java", "lines": [5, 24], "frames": [], "objs": [], "lists": [], "out": [], "focus": []}, {"title": "Ребёнок Online", "text": "<p><code>class Online extends Order<\/code> – «Online – это тоже Order, плюс своё». Своё поле – <code>address<\/code>.<\/p><p><code>@Override<\/code> над <code>describe()<\/code> – «заменяю версию родителя своей».<\/p>", "file": "Practice04.java", "lines": [29, 39], "frames": [], "objs": [], "lists": [], "out": [], "focus": []}, {"title": "Запуск: вводим срок подписки", "text": "<p>Java зовёт <code>main<\/code>. Программа спрашивает срок – ввели <b>12<\/b>.<\/p>", "file": "Practice04.java", "lines": [81, 83], "frames": [{"name": "main(args)", "vars": [{"name": "months", "value": "12", "type": "int"}]}], "objs": [], "lists": [], "out": ["Кудрявский Никита Сергеевич, БОМ31ТВР, вариант 9", "\u0001Введите срок подписки (мес.): 12"], "focus": []}, {"title": "Создаём первый заказ", "text": "<p>Начинаем заполнять массив. Первый – <code>new Online(...)<\/code>. Запускается конструктор <code>Online<\/code>, ему пришли 3 значения.<\/p>", "file": "Practice04.java", "lines": [32, 32], "frames": [{"name": "main(args)", "vars": [{"name": "months", "value": "12", "type": "int"}]}, {"name": "new Online(\"Анна\", 1500, \"ул. Ленина, 10\")", "vars": [{"name": "customer", "value": "\"Анна\""}, {"name": "price", "value": "1500.0"}, {"name": "address", "value": "\"ул. Ленина, 10\""}]}], "objs": [], "lists": [], "out": ["Кудрявский Никита Сергеевич, БОМ31ТВР, вариант 9", "\u0001Введите срок подписки (мес.): 12"], "focus": []}, {"title": "super: «родитель, заполни общее»", "text": "<p><code>super(customer, price)<\/code> – первой строчкой зовём конструктор <b>родителя<\/b> <code>Order<\/code>. Он заполняет общие поля: клиент и сумма.<\/p><p>Справа появилась карточка: общие поля уже есть, своё поле – пока «…».<\/p>", "file": "Practice04.java", "lines": [11, 13], "frames": [{"name": "main(args)", "vars": [{"name": "months", "value": "12", "type": "int"}]}, {"name": "new Online(\"Анна\", 1500, \"ул. Ленина, 10\")", "vars": [{"name": "customer", "value": "\"Анна\""}, {"name": "price", "value": "1500.0"}, {"name": "address", "value": "\"ул. Ленина, 10\""}]}, {"name": "super → Order(\"Анна\", 1500)", "vars": [{"name": "customer", "value": "\"Анна\""}, {"name": "price", "value": "1500.0"}]}], "objs": [{"id": "o1", "cls": "Online", "parent": "Order", "fields": [["customer (от Order)", "\"Анна\""], ["price (от Order)", "1500.0"], ["address (своё)", "…"]], "tags": []}], "lists": [], "out": ["Кудрявский Никита Сергеевич, БОМ31ТВР, вариант 9", "\u0001Введите срок подписки (мес.): 12"], "focus": ["o1"]}, {"title": "А своё поле – сами", "text": "<p>Родитель закончил, вернулись в <code>Online<\/code>: <code>this.address = address<\/code> – своё поле заполняем сами. Заказ готов!<\/p>", "file": "Practice04.java", "lines": [34, 34], "frames": [{"name": "main(args)", "vars": [{"name": "months", "value": "12", "type": "int"}]}, {"name": "new Online(\"Анна\", 1500, \"ул. Ленина, 10\")", "vars": [{"name": "customer", "value": "\"Анна\""}, {"name": "price", "value": "1500.0"}, {"name": "address", "value": "\"ул. Ленина, 10\""}]}], "objs": [{"id": "o1", "cls": "Online", "parent": "Order", "fields": [["customer (от Order)", "\"Анна\""], ["price (от Order)", "1500.0"], ["address (своё)", "\"ул. Ленина, 10\""]], "tags": []}], "lists": [], "out": ["Кудрявский Никита Сергеевич, БОМ31ТВР, вариант 9", "\u0001Введите срок подписки (мес.): 12"], "focus": ["o1"]}, {"title": "Ещё 4 заказа → массив готов", "text": "<p>Так же создали ещё 4: у каждого сначала <code>super<\/code>, потом своё поле. В подписку попал срок 12 – тот, что ты ввёл.<\/p><p>Массив <code>orders<\/code> имеет тип <b>Order[]<\/b> – «полка для заказов». Влезают все дети, ведь они тоже заказы.<\/p>", "file": "Practice04.java", "lines": [87, 93], "frames": [{"name": "main(args)", "vars": [{"name": "months", "value": "12", "type": "int"}, {"name": "orders", "arr": ["Online", "Store", "Subscription", "Online", "Store"], "hl": [], "marks": {}, "type": "Order[]"}]}], "objs": [{"id": "o1", "cls": "Online", "parent": "Order", "fields": [["customer (от Order)", "\"Анна\""], ["price (от Order)", "1500.0"], ["address (своё)", "\"ул. Ленина, 10\""]], "tags": []}, {"id": "o2", "cls": "Store", "parent": "Order", "fields": [["customer (от Order)", "\"Борис\""], ["price (от Order)", "800.0"], ["pickupCode (своё)", "\"A-123\""]], "tags": []}, {"id": "o3", "cls": "Subscription", "parent": "Order", "fields": [["customer (от Order)", "\"Виктор\""], ["price (от Order)", "300.0"], ["period (своё)", "12"]], "tags": []}, {"id": "o4", "cls": "Online", "parent": "Order", "fields": [["customer (от Order)", "\"Галина\""], ["price (от Order)", "2300.0"], ["address (своё)", "\"ул. Мира, 5\""]], "tags": []}, {"id": "o5", "cls": "Store", "parent": "Order", "fields": [["customer (от Order)", "\"Денис\""], ["price (от Order)", "450.0"], ["pickupCode (своё)", "\"B-777\""]], "tags": []}], "lists": [], "out": ["Кудрявский Никита Сергеевич, БОМ31ТВР, вариант 9", "\u0001Введите срок подписки (мес.): 12"], "focus": []}, {"title": "Цикл: i = 0 → Online", "text": "<p>Говорим заказу №1: «скажи инфу» и «опиши себя».<\/p><p><code>info()<\/code> – метод родителя, он <b>одинаковый у всех<\/b> (final). А <code>describe()<\/code> Java берёт у того, <b>кто на самом деле лежит в ячейке<\/b> – тут Online, значит версия Online.<\/p>", "file": "Practice04.java", "lines": [98, 100], "frames": [{"name": "main(args)", "vars": [{"name": "months", "value": "12", "type": "int"}, {"name": "orders", "arr": ["Online", "Store", "Subscription", "Online", "Store"], "hl": [0], "marks": {"0": "i=0"}, "type": "Order[]"}, {"name": "i", "value": "0", "type": "int"}]}], "objs": [{"id": "o1", "cls": "Online", "parent": "Order", "fields": [["customer (от Order)", "\"Анна\""], ["price (от Order)", "1500.0"], ["address (своё)", "\"ул. Ленина, 10\""]], "tags": []}, {"id": "o2", "cls": "Store", "parent": "Order", "fields": [["customer (от Order)", "\"Борис\""], ["price (от Order)", "800.0"], ["pickupCode (своё)", "\"A-123\""]], "tags": []}, {"id": "o3", "cls": "Subscription", "parent": "Order", "fields": [["customer (от Order)", "\"Виктор\""], ["price (от Order)", "300.0"], ["period (своё)", "12"]], "tags": []}, {"id": "o4", "cls": "Online", "parent": "Order", "fields": [["customer (от Order)", "\"Галина\""], ["price (от Order)", "2300.0"], ["address (своё)", "\"ул. Мира, 5\""]], "tags": []}, {"id": "o5", "cls": "Store", "parent": "Order", "fields": [["customer (от Order)", "\"Денис\""], ["price (от Order)", "450.0"], ["pickupCode (своё)", "\"B-777\""]], "tags": []}], "lists": [], "out": ["Кудрявский Никита Сергеевич, БОМ31ТВР, вариант 9", "\u0001Введите срок подписки (мес.): 12", "", "=== Все заказы ===", "1. Клиент: Анна, сумма: 1500.0 руб.", "   Онлайн-заказ, доставка по адресу: ул. Ленина, 10"], "focus": ["o1"]}, {"title": "Цикл: i = 1 → Store", "text": "<p>Говорим заказу №2: «скажи инфу» и «опиши себя».<\/p><p>Та же строчка кода <code>orders[i].describe()<\/code> – а ответ другой: в ячейке Store, и Java вызвала версию Store. Это и есть <b>полиморфизм<\/b>.<\/p>", "file": "Practice04.java", "lines": [98, 100], "frames": [{"name": "main(args)", "vars": [{"name": "months", "value": "12", "type": "int"}, {"name": "orders", "arr": ["Online", "Store", "Subscription", "Online", "Store"], "hl": [1], "marks": {"1": "i=1"}, "type": "Order[]"}, {"name": "i", "value": "1", "type": "int"}]}], "objs": [{"id": "o1", "cls": "Online", "parent": "Order", "fields": [["customer (от Order)", "\"Анна\""], ["price (от Order)", "1500.0"], ["address (своё)", "\"ул. Ленина, 10\""]], "tags": []}, {"id": "o2", "cls": "Store", "parent": "Order", "fields": [["customer (от Order)", "\"Борис\""], ["price (от Order)", "800.0"], ["pickupCode (своё)", "\"A-123\""]], "tags": []}, {"id": "o3", "cls": "Subscription", "parent": "Order", "fields": [["customer (от Order)", "\"Виктор\""], ["price (от Order)", "300.0"], ["period (своё)", "12"]], "tags": []}, {"id": "o4", "cls": "Online", "parent": "Order", "fields": [["customer (от Order)", "\"Галина\""], ["price (от Order)", "2300.0"], ["address (своё)", "\"ул. Мира, 5\""]], "tags": []}, {"id": "o5", "cls": "Store", "parent": "Order", "fields": [["customer (от Order)", "\"Денис\""], ["price (от Order)", "450.0"], ["pickupCode (своё)", "\"B-777\""]], "tags": []}], "lists": [], "out": ["Кудрявский Никита Сергеевич, БОМ31ТВР, вариант 9", "\u0001Введите срок подписки (мес.): 12", "", "=== Все заказы ===", "1. Клиент: Анна, сумма: 1500.0 руб.", "   Онлайн-заказ, доставка по адресу: ул. Ленина, 10", "2. Клиент: Борис, сумма: 800.0 руб.", "   Заказ в магазине, самовывоз по коду: A-123"], "focus": ["o2"]}, {"title": "Цикл: i = 2 → Subscription", "text": "<p>Говорим заказу №3: «скажи инфу» и «опиши себя».<\/p><p>Подписка отвечает по-своему: про срок. Никаких «если это подписка, то…» мы не писали – Java разбирается сама.<\/p>", "file": "Practice04.java", "lines": [98, 100], "frames": [{"name": "main(args)", "vars": [{"name": "months", "value": "12", "type": "int"}, {"name": "orders", "arr": ["Online", "Store", "Subscription", "Online", "Store"], "hl": [2], "marks": {"2": "i=2"}, "type": "Order[]"}, {"name": "i", "value": "2", "type": "int"}]}], "objs": [{"id": "o1", "cls": "Online", "parent": "Order", "fields": [["customer (от Order)", "\"Анна\""], ["price (от Order)", "1500.0"], ["address (своё)", "\"ул. Ленина, 10\""]], "tags": []}, {"id": "o2", "cls": "Store", "parent": "Order", "fields": [["customer (от Order)", "\"Борис\""], ["price (от Order)", "800.0"], ["pickupCode (своё)", "\"A-123\""]], "tags": []}, {"id": "o3", "cls": "Subscription", "parent": "Order", "fields": [["customer (от Order)", "\"Виктор\""], ["price (от Order)", "300.0"], ["period (своё)", "12"]], "tags": []}, {"id": "o4", "cls": "Online", "parent": "Order", "fields": [["customer (от Order)", "\"Галина\""], ["price (от Order)", "2300.0"], ["address (своё)", "\"ул. Мира, 5\""]], "tags": []}, {"id": "o5", "cls": "Store", "parent": "Order", "fields": [["customer (от Order)", "\"Денис\""], ["price (от Order)", "450.0"], ["pickupCode (своё)", "\"B-777\""]], "tags": []}], "lists": [], "out": ["Кудрявский Никита Сергеевич, БОМ31ТВР, вариант 9", "\u0001Введите срок подписки (мес.): 12", "", "=== Все заказы ===", "1. Клиент: Анна, сумма: 1500.0 руб.", "   Онлайн-заказ, доставка по адресу: ул. Ленина, 10", "2. Клиент: Борис, сумма: 800.0 руб.", "   Заказ в магазине, самовывоз по коду: A-123", "3. Клиент: Виктор, сумма: 300.0 руб.", "   Подписка на 12 мес. (300.0 руб. в месяц)"], "focus": ["o3"]}, {"title": "Цикл: i = 3 → Online", "text": "<p>Говорим заказу №4: «скажи инфу» и «опиши себя».<\/p>", "file": "Practice04.java", "lines": [98, 100], "frames": [{"name": "main(args)", "vars": [{"name": "months", "value": "12", "type": "int"}, {"name": "orders", "arr": ["Online", "Store", "Subscription", "Online", "Store"], "hl": [3], "marks": {"3": "i=3"}, "type": "Order[]"}, {"name": "i", "value": "3", "type": "int"}]}], "objs": [{"id": "o1", "cls": "Online", "parent": "Order", "fields": [["customer (от Order)", "\"Анна\""], ["price (от Order)", "1500.0"], ["address (своё)", "\"ул. Ленина, 10\""]], "tags": []}, {"id": "o2", "cls": "Store", "parent": "Order", "fields": [["customer (от Order)", "\"Борис\""], ["price (от Order)", "800.0"], ["pickupCode (своё)", "\"A-123\""]], "tags": []}, {"id": "o3", "cls": "Subscription", "parent": "Order", "fields": [["customer (от Order)", "\"Виктор\""], ["price (от Order)", "300.0"], ["period (своё)", "12"]], "tags": []}, {"id": "o4", "cls": "Online", "parent": "Order", "fields": [["customer (от Order)", "\"Галина\""], ["price (от Order)", "2300.0"], ["address (своё)", "\"ул. Мира, 5\""]], "tags": []}, {"id": "o5", "cls": "Store", "parent": "Order", "fields": [["customer (от Order)", "\"Денис\""], ["price (от Order)", "450.0"], ["pickupCode (своё)", "\"B-777\""]], "tags": []}], "lists": [], "out": ["Кудрявский Никита Сергеевич, БОМ31ТВР, вариант 9", "\u0001Введите срок подписки (мес.): 12", "", "=== Все заказы ===", "1. Клиент: Анна, сумма: 1500.0 руб.", "   Онлайн-заказ, доставка по адресу: ул. Ленина, 10", "2. Клиент: Борис, сумма: 800.0 руб.", "   Заказ в магазине, самовывоз по коду: A-123", "3. Клиент: Виктор, сумма: 300.0 руб.", "   Подписка на 12 мес. (300.0 руб. в месяц)", "4. Клиент: Галина, сумма: 2300.0 руб.", "   Онлайн-заказ, доставка по адресу: ул. Мира, 5"], "focus": ["o4"]}, {"title": "Цикл: i = 4 → Store", "text": "<p>Говорим заказу №5: «скажи инфу» и «опиши себя».<\/p>", "file": "Practice04.java", "lines": [98, 100], "frames": [{"name": "main(args)", "vars": [{"name": "months", "value": "12", "type": "int"}, {"name": "orders", "arr": ["Online", "Store", "Subscription", "Online", "Store"], "hl": [4], "marks": {"4": "i=4"}, "type": "Order[]"}, {"name": "i", "value": "4", "type": "int"}]}], "objs": [{"id": "o1", "cls": "Online", "parent": "Order", "fields": [["customer (от Order)", "\"Анна\""], ["price (от Order)", "1500.0"], ["address (своё)", "\"ул. Ленина, 10\""]], "tags": []}, {"id": "o2", "cls": "Store", "parent": "Order", "fields": [["customer (от Order)", "\"Борис\""], ["price (от Order)", "800.0"], ["pickupCode (своё)", "\"A-123\""]], "tags": []}, {"id": "o3", "cls": "Subscription", "parent": "Order", "fields": [["customer (от Order)", "\"Виктор\""], ["price (от Order)", "300.0"], ["period (своё)", "12"]], "tags": []}, {"id": "o4", "cls": "Online", "parent": "Order", "fields": [["customer (от Order)", "\"Галина\""], ["price (от Order)", "2300.0"], ["address (своё)", "\"ул. Мира, 5\""]], "tags": []}, {"id": "o5", "cls": "Store", "parent": "Order", "fields": [["customer (от Order)", "\"Денис\""], ["price (от Order)", "450.0"], ["pickupCode (своё)", "\"B-777\""]], "tags": []}], "lists": [], "out": ["Кудрявский Никита Сергеевич, БОМ31ТВР, вариант 9", "\u0001Введите срок подписки (мес.): 12", "", "=== Все заказы ===", "1. Клиент: Анна, сумма: 1500.0 руб.", "   Онлайн-заказ, доставка по адресу: ул. Ленина, 10", "2. Клиент: Борис, сумма: 800.0 руб.", "   Заказ в магазине, самовывоз по коду: A-123", "3. Клиент: Виктор, сумма: 300.0 руб.", "   Подписка на 12 мес. (300.0 руб. в месяц)", "4. Клиент: Галина, сумма: 2300.0 руб.", "   Онлайн-заказ, доставка по адресу: ул. Мира, 5", "5. Клиент: Денис, сумма: 450.0 руб.", "   Заказ в магазине, самовывоз по коду: B-777"], "focus": ["o5"]}, {"title": "instanceof: заказ 1 – не подписка", "text": "<p>«Это подписка?» – нет, это <code>Online<\/code>. Пропускаем, идём к следующему.<\/p>", "file": "Practice04.java", "lines": [112, 112], "frames": [{"name": "main(args)", "vars": [{"name": "months", "value": "12", "type": "int"}, {"name": "orders", "arr": ["Online", "Store", "Subscription", "Online", "Store"], "hl": [], "marks": {}, "type": "Order[]"}]}, {"name": "processSubscriptions(orders)", "vars": [{"name": "o", "value": "→ Online (Анна)", "type": "Order"}]}], "objs": [{"id": "o1", "cls": "Online", "parent": "Order", "fields": [["customer (от Order)", "\"Анна\""], ["price (от Order)", "1500.0"], ["address (своё)", "\"ул. Ленина, 10\""]], "tags": []}, {"id": "o2", "cls": "Store", "parent": "Order", "fields": [["customer (от Order)", "\"Борис\""], ["price (от Order)", "800.0"], ["pickupCode (своё)", "\"A-123\""]], "tags": []}, {"id": "o3", "cls": "Subscription", "parent": "Order", "fields": [["customer (от Order)", "\"Виктор\""], ["price (от Order)", "300.0"], ["period (своё)", "12"]], "tags": []}, {"id": "o4", "cls": "Online", "parent": "Order", "fields": [["customer (от Order)", "\"Галина\""], ["price (от Order)", "2300.0"], ["address (своё)", "\"ул. Мира, 5\""]], "tags": []}, {"id": "o5", "cls": "Store", "parent": "Order", "fields": [["customer (от Order)", "\"Денис\""], ["price (от Order)", "450.0"], ["pickupCode (своё)", "\"B-777\""]], "tags": []}], "lists": [], "out": ["Кудрявский Никита Сергеевич, БОМ31ТВР, вариант 9", "\u0001Введите срок подписки (мес.): 12", "", "=== Все заказы ===", "1. Клиент: Анна, сумма: 1500.0 руб.", "   Онлайн-заказ, доставка по адресу: ул. Ленина, 10", "2. Клиент: Борис, сумма: 800.0 руб.", "   Заказ в магазине, самовывоз по коду: A-123", "3. Клиент: Виктор, сумма: 300.0 руб.", "   Подписка на 12 мес. (300.0 руб. в месяц)", "4. Клиент: Галина, сумма: 2300.0 руб.", "   Онлайн-заказ, доставка по адресу: ул. Мира, 5", "5. Клиент: Денис, сумма: 450.0 руб.", "   Заказ в магазине, самовывоз по коду: B-777", "", "=== Обработка подписок ==="], "focus": ["o1"]}, {"title": "instanceof: заказ 2 – не подписка", "text": "<p>«Это подписка?» – нет, это <code>Store<\/code>. Пропускаем, идём к следующему.<\/p>", "file": "Practice04.java", "lines": [112, 112], "frames": [{"name": "main(args)", "vars": [{"name": "months", "value": "12", "type": "int"}, {"name": "orders", "arr": ["Online", "Store", "Subscription", "Online", "Store"], "hl": [], "marks": {}, "type": "Order[]"}]}, {"name": "processSubscriptions(orders)", "vars": [{"name": "o", "value": "→ Store (Борис)", "type": "Order"}]}], "objs": [{"id": "o1", "cls": "Online", "parent": "Order", "fields": [["customer (от Order)", "\"Анна\""], ["price (от Order)", "1500.0"], ["address (своё)", "\"ул. Ленина, 10\""]], "tags": []}, {"id": "o2", "cls": "Store", "parent": "Order", "fields": [["customer (от Order)", "\"Борис\""], ["price (от Order)", "800.0"], ["pickupCode (своё)", "\"A-123\""]], "tags": []}, {"id": "o3", "cls": "Subscription", "parent": "Order", "fields": [["customer (от Order)", "\"Виктор\""], ["price (от Order)", "300.0"], ["period (своё)", "12"]], "tags": []}, {"id": "o4", "cls": "Online", "parent": "Order", "fields": [["customer (от Order)", "\"Галина\""], ["price (от Order)", "2300.0"], ["address (своё)", "\"ул. Мира, 5\""]], "tags": []}, {"id": "o5", "cls": "Store", "parent": "Order", "fields": [["customer (от Order)", "\"Денис\""], ["price (от Order)", "450.0"], ["pickupCode (своё)", "\"B-777\""]], "tags": []}], "lists": [], "out": ["Кудрявский Никита Сергеевич, БОМ31ТВР, вариант 9", "\u0001Введите срок подписки (мес.): 12", "", "=== Все заказы ===", "1. Клиент: Анна, сумма: 1500.0 руб.", "   Онлайн-заказ, доставка по адресу: ул. Ленина, 10", "2. Клиент: Борис, сумма: 800.0 руб.", "   Заказ в магазине, самовывоз по коду: A-123", "3. Клиент: Виктор, сумма: 300.0 руб.", "   Подписка на 12 мес. (300.0 руб. в месяц)", "4. Клиент: Галина, сумма: 2300.0 руб.", "   Онлайн-заказ, доставка по адресу: ул. Мира, 5", "5. Клиент: Денис, сумма: 450.0 руб.", "   Заказ в магазине, самовывоз по коду: B-777", "", "=== Обработка подписок ==="], "focus": ["o2"]}, {"title": "instanceof: заказ 3 – подписка!", "text": "<p><code>o instanceof Subscription s<\/code> – «это подписка?» – <b>да!<\/b> Java сразу даёт этот же заказ как подписку в переменной <code>s<\/code> (это pattern matching).<\/p><p>Теперь можно вызвать <code>s.getPeriod()<\/code> – у простого Order такого метода нет.<\/p>", "file": "Practice04.java", "lines": [112, 112], "frames": [{"name": "main(args)", "vars": [{"name": "months", "value": "12", "type": "int"}, {"name": "orders", "arr": ["Online", "Store", "Subscription", "Online", "Store"], "hl": [], "marks": {}, "type": "Order[]"}]}, {"name": "processSubscriptions(orders)", "vars": [{"name": "o", "value": "→ Subscription (Виктор)", "type": "Order"}, {"name": "s", "value": "→ та же подписка", "type": "Subscription"}]}], "objs": [{"id": "o1", "cls": "Online", "parent": "Order", "fields": [["customer (от Order)", "\"Анна\""], ["price (от Order)", "1500.0"], ["address (своё)", "\"ул. Ленина, 10\""]], "tags": []}, {"id": "o2", "cls": "Store", "parent": "Order", "fields": [["customer (от Order)", "\"Борис\""], ["price (от Order)", "800.0"], ["pickupCode (своё)", "\"A-123\""]], "tags": []}, {"id": "o3", "cls": "Subscription", "parent": "Order", "fields": [["customer (от Order)", "\"Виктор\""], ["price (от Order)", "300.0"], ["period (своё)", "12"]], "tags": []}, {"id": "o4", "cls": "Online", "parent": "Order", "fields": [["customer (от Order)", "\"Галина\""], ["price (от Order)", "2300.0"], ["address (своё)", "\"ул. Мира, 5\""]], "tags": []}, {"id": "o5", "cls": "Store", "parent": "Order", "fields": [["customer (от Order)", "\"Денис\""], ["price (от Order)", "450.0"], ["pickupCode (своё)", "\"B-777\""]], "tags": []}], "lists": [], "out": ["Кудрявский Никита Сергеевич, БОМ31ТВР, вариант 9", "\u0001Введите срок подписки (мес.): 12", "", "=== Все заказы ===", "1. Клиент: Анна, сумма: 1500.0 руб.", "   Онлайн-заказ, доставка по адресу: ул. Ленина, 10", "2. Клиент: Борис, сумма: 800.0 руб.", "   Заказ в магазине, самовывоз по коду: A-123", "3. Клиент: Виктор, сумма: 300.0 руб.", "   Подписка на 12 мес. (300.0 руб. в месяц)", "4. Клиент: Галина, сумма: 2300.0 руб.", "   Онлайн-заказ, доставка по адресу: ул. Мира, 5", "5. Клиент: Денис, сумма: 450.0 руб.", "   Заказ в магазине, самовывоз по коду: B-777", "", "=== Обработка подписок ==="], "focus": ["o3"]}, {"title": "Считаем полную цену", "text": "<p><code>total = s.price * s.getPeriod()<\/code> → 300 × 12 = <b>3600<\/b>. Печатаем.<\/p>", "file": "Practice04.java", "lines": [113, 115], "frames": [{"name": "main(args)", "vars": [{"name": "months", "value": "12", "type": "int"}, {"name": "orders", "arr": ["Online", "Store", "Subscription", "Online", "Store"], "hl": [], "marks": {}, "type": "Order[]"}]}, {"name": "processSubscriptions(orders)", "vars": [{"name": "o", "value": "→ Subscription (Виктор)", "type": "Order"}, {"name": "s", "value": "→ та же подписка", "type": "Subscription"}, {"name": "total", "value": "3600.0", "type": "double"}]}], "objs": [{"id": "o1", "cls": "Online", "parent": "Order", "fields": [["customer (от Order)", "\"Анна\""], ["price (от Order)", "1500.0"], ["address (своё)", "\"ул. Ленина, 10\""]], "tags": []}, {"id": "o2", "cls": "Store", "parent": "Order", "fields": [["customer (от Order)", "\"Борис\""], ["price (от Order)", "800.0"], ["pickupCode (своё)", "\"A-123\""]], "tags": []}, {"id": "o3", "cls": "Subscription", "parent": "Order", "fields": [["customer (от Order)", "\"Виктор\""], ["price (от Order)", "300.0"], ["period (своё)", "12"]], "tags": []}, {"id": "o4", "cls": "Online", "parent": "Order", "fields": [["customer (от Order)", "\"Галина\""], ["price (от Order)", "2300.0"], ["address (своё)", "\"ул. Мира, 5\""]], "tags": []}, {"id": "o5", "cls": "Store", "parent": "Order", "fields": [["customer (от Order)", "\"Денис\""], ["price (от Order)", "450.0"], ["pickupCode (своё)", "\"B-777\""]], "tags": []}], "lists": [], "out": ["Кудрявский Никита Сергеевич, БОМ31ТВР, вариант 9", "\u0001Введите срок подписки (мес.): 12", "", "=== Все заказы ===", "1. Клиент: Анна, сумма: 1500.0 руб.", "   Онлайн-заказ, доставка по адресу: ул. Ленина, 10", "2. Клиент: Борис, сумма: 800.0 руб.", "   Заказ в магазине, самовывоз по коду: A-123", "3. Клиент: Виктор, сумма: 300.0 руб.", "   Подписка на 12 мес. (300.0 руб. в месяц)", "4. Клиент: Галина, сумма: 2300.0 руб.", "   Онлайн-заказ, доставка по адресу: ул. Мира, 5", "5. Клиент: Денис, сумма: 450.0 руб.", "   Заказ в магазине, самовывоз по коду: B-777", "", "=== Обработка подписок ===", "Подписка клиента Виктор: 12 мес. x 300.0 руб. = 3600.0 руб."], "focus": ["o3"]}, {"title": "Остальные – мимо", "text": "<p>Заказы 4 и 5 – тоже не подписки, их пропускаем. Метод закончился, <code>main<\/code> тоже – программа завершена.<\/p><p><b>Итого:<\/b> наследование – дети получили общее от родителя; полиморфизм – одна команда <code>describe()<\/code>, разные ответы; <code>instanceof<\/code> – выцепили нужный тип.<\/p>", "file": "Practice04.java", "lines": [112, 112], "frames": [{"name": "main(args)", "vars": [{"name": "months", "value": "12", "type": "int"}, {"name": "orders", "arr": ["Online", "Store", "Subscription", "Online", "Store"], "hl": [], "marks": {}, "type": "Order[]"}]}, {"name": "processSubscriptions(orders)", "vars": [{"name": "o", "value": "(перебрали все)", "type": "Order"}]}], "objs": [{"id": "o1", "cls": "Online", "parent": "Order", "fields": [["customer (от Order)", "\"Анна\""], ["price (от Order)", "1500.0"], ["address (своё)", "\"ул. Ленина, 10\""]], "tags": []}, {"id": "o2", "cls": "Store", "parent": "Order", "fields": [["customer (от Order)", "\"Борис\""], ["price (от Order)", "800.0"], ["pickupCode (своё)", "\"A-123\""]], "tags": []}, {"id": "o3", "cls": "Subscription", "parent": "Order", "fields": [["customer (от Order)", "\"Виктор\""], ["price (от Order)", "300.0"], ["period (своё)", "12"]], "tags": []}, {"id": "o4", "cls": "Online", "parent": "Order", "fields": [["customer (от Order)", "\"Галина\""], ["price (от Order)", "2300.0"], ["address (своё)", "\"ул. Мира, 5\""]], "tags": []}, {"id": "o5", "cls": "Store", "parent": "Order", "fields": [["customer (от Order)", "\"Денис\""], ["price (от Order)", "450.0"], ["pickupCode (своё)", "\"B-777\""]], "tags": []}], "lists": [], "out": ["Кудрявский Никита Сергеевич, БОМ31ТВР, вариант 9", "\u0001Введите срок подписки (мес.): 12", "", "=== Все заказы ===", "1. Клиент: Анна, сумма: 1500.0 руб.", "   Онлайн-заказ, доставка по адресу: ул. Ленина, 10", "2. Клиент: Борис, сумма: 800.0 руб.", "   Заказ в магазине, самовывоз по коду: A-123", "3. Клиент: Виктор, сумма: 300.0 руб.", "   Подписка на 12 мес. (300.0 руб. в месяц)", "4. Клиент: Галина, сумма: 2300.0 руб.", "   Онлайн-заказ, доставка по адресу: ул. Мира, 5", "5. Клиент: Денис, сумма: 450.0 руб.", "   Заказ в магазине, самовывоз по коду: B-777", "", "=== Обработка подписок ===", "Подписка клиента Виктор: 12 мес. x 300.0 руб. = 3600.0 руб."], "focus": []}]};
+let i = 0;
+try { const s = parseInt(localStorage.getItem('anim:' + D.key)); if (s >= 0 && s < D.steps.length) i = s; } catch (e) {}
+
+const KW = new Set('abstract boolean break case catch class default do double else extends final for if implements import instanceof int interface long new private protected public return static super switch this throw try void while var'.split(' '));
+const TYPES = new Set('String Scanner Locale Arrays ArrayList Objects Math System Integer Double Object Runnable IllegalArgumentException'.split(' '));
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function hlLine(line){
+  let out='', j=0;
+  while (j < line.length){
+    const rest = line.slice(j);
+    if (rest.startsWith('//')) { out += '<span class="co">'+esc(rest)+'</span>'; break; }
+    if (rest.startsWith('/*') || /^\s*\*/.test(line) && j===0 && line.trim().startsWith('*')) { out += '<span class="co">'+esc(rest)+'</span>'; break; }
+    const ch = line[j];
+    if (ch === '"') { let k=j+1; while(k<line.length && (line[k]!=='"' || line[k-1]==='\\')) k++; out+='<span class="st">'+esc(line.slice(j,k+1))+'</span>'; j=k+1; continue; }
+    const m = rest.match(/^[A-Za-z_][A-Za-z0-9_]*/);
+    if (m) { const w=m[0]; out += KW.has(w)?'<span class="kw">'+w+'</span>':(TYPES.has(w)||/^[A-Z]/.test(w)?'<span class="ty">'+w+'</span>':w); j+=w.length; continue; }
+    const n = rest.match(/^\d+(\.\d+)?/);
+    if (n) { out+='<span class="nu">'+n[0]+'</span>'; j+=n[0].length; continue; }
+    out += esc(ch); j++;
+  }
+  return out;
+}
+const rendered = {};
+function codeHtml(file){
+  if (rendered[file]) return rendered[file];
+  const lines = D.files[file].split('\n');
+  return rendered[file] = lines.map((l,k)=>'<div class="ln" data-n="'+(k+1)+'"><span class="n">'+(k+1)+'</span><span>'+hlLine(l)+'</span></div>').join('');
+}
+let shownFile = null;
+function val(v){ return typeof v === 'string' ? v : JSON.stringify(v); }
+function frameMap(s){ const m={}; (s.frames||[]).forEach((f,fi)=>f.vars.forEach(v=>m[fi+':'+f.name+':'+v.name]=JSON.stringify(v))); return m; }
+function objMap(s){ const m={}; (s.objs||[]).forEach(o=>m[o.id]=o); return m; }
+
+function varHtml(v, changed){
+  let body;
+  if (v.arr) {
+    body = !v.arr.length ? '<div class="empty">пустой – ни одной ячейки</div>' : '<div class="arr">' + v.arr.map((x,k)=>{
+      const on = (v.hl||[]).includes(k);
+      const mk = (v.marks && v.marks[k]) ? v.marks[k] : '';
+      return '<div class="cell'+(on?' on':'')+'"><span class="mk">'+esc(mk)+'</span><span class="box">'+esc(String(x))+'</span><span class="ix">['+k+']</span></div>';
+    }).join('') + '</div>';
+    return '<div class="var'+(changed?' flash':'')+'" style="flex-direction:column;align-items:stretch"><div style="display:flex;gap:8px"><span class="k">'+esc(v.name)+'</span>'+(v.type?'<span class="t">'+esc(v.type)+'</span>':'')+'</div>'+body+'</div>';
+  }
+  return '<div class="var'+(changed?' flash':'')+'"><span class="k">'+esc(v.name)+'</span><span class="v">'+esc(val(v.value))+'</span>'+(v.type?'<span class="t">'+esc(v.type)+'</span>':'')+'</div>';
+}
+
+function render(){
+  const s = D.steps[i], p = i>0 ? D.steps[i-1] : null;
+  document.getElementById('title').textContent = D.title;
+  document.getElementById('counter').textContent = 'Шаг ' + (i+1) + ' из ' + D.steps.length;
+  document.getElementById('bar').style.width = ((i+1)/D.steps.length*100)+'%';
+  document.getElementById('prev').disabled = i===0;
+  document.getElementById('next').textContent = i===D.steps.length-1 ? 'Сначала ↺' : 'Дальше →';
+
+  // код
+  const files = Object.keys(D.files);
+  document.getElementById('tabs').innerHTML = files.map(f=>'<span class="tab'+(f===s.file?' on':'')+'">'+esc(f)+'</span>').join('');
+  const L = document.getElementById('lines');
+  if (shownFile !== s.file) { L.innerHTML = codeHtml(s.file); shownFile = s.file; }
+  L.querySelectorAll('.ln').forEach(el=>{
+    const n = +el.dataset.n;
+    el.classList.toggle('hl', s.lines && n>=s.lines[0] && n<=s.lines[1]);
+  });
+  if (s.lines) {
+    const target = L.querySelector('.ln[data-n="'+s.lines[0]+'"]');
+    if (target) L.scrollTop = Math.max(0, target.offsetTop - L.clientHeight*0.3);
+  }
+
+  // правая часть
+  const pf = p ? frameMap(p) : {}, po = p ? objMap(p) : {};
+  let h = '<div class="explain"><h2>'+s.title+'</h2>'+s.text+'</div>';
+
+  if (s.frames && s.frames.length){
+    h += '<div class="sect">Кто сейчас работает (вызовы методов)</div><div class="row">';
+    s.frames.forEach((f,fi)=>{
+      const top = fi===s.frames.length-1;
+      h += '<div class="frame'+(top?' top':'')+'"><div class="fh"><span>'+esc(f.name)+'</span><small>'+(top?'работает сейчас':'ждёт')+'</small></div><div class="vars">';
+      if (!f.vars.length) h += '<div class="empty">переменных пока нет</div>';
+      f.vars.forEach(v=>{ const key=fi+':'+f.name+':'+v.name; h += varHtml(v, p && pf[key]!==JSON.stringify(v)); });
+      h += '</div></div>';
+    });
+    h += '</div>';
+  }
+  if (s.lists && s.lists.length){
+    s.lists.forEach(l=>{
+      h += '<div class="sect">'+esc(l.title)+'</div><div class="list">';
+      if (!l.items.length) h += '<span class="empty">пусто</span>';
+      l.items.forEach((it,k)=>{ h += '<span class="chip'+((l.hl||[]).includes(k)?' on':'')+'">'+esc(it)+'</span>'; });
+      h += '</div>';
+    });
+  }
+  if (s.objs && s.objs.length){
+    h += '<div class="sect">Объекты в памяти</div><div class="objs">';
+    s.objs.forEach(o=>{
+      const old = po[o.id];
+      h += '<div class="obj'+((s.focus||[]).includes(o.id)?' focus':'')+'"><div class="oh"><span>'+esc(o.cls)+'</span>'+(o.parent?'<small>наследник '+esc(o.parent)+'</small>':'')+'</div>';
+      if (o.tags && o.tags.length) h += '<div class="tags">'+o.tags.map(t=>'<span class="tag">'+esc(t)+'</span>').join('')+'</div>';
+      h += '<div class="vars">';
+      o.fields.forEach(fv=>{
+        const changed = old && JSON.stringify((old.fields.find(x=>x[0]===fv[0])||[])[1]) !== JSON.stringify(fv[1]);
+        h += '<div class="var'+(changed?' flash':'')+'"><span class="k">'+esc(fv[0])+'</span><span class="v">'+esc(String(fv[1]))+'</span></div>';
+      });
+      h += '</div></div>';
+    });
+    h += '</div>';
+  }
+  h += '<div class="sect">Экран (консоль)</div><div class="console">';
+  const prevLen = p ? (p.out||[]).length : 0;
+  const out = s.out || [];
+  if (!out.length) h += '<span class="empty" style="color:#777">пока ничего не напечатано</span>';
+  out.forEach((ln,k)=>{
+    const isIn = ln.startsWith('\u0001');
+    const txt = isIn ? ln.slice(1) : ln;
+    h += '<div class="'+(k>=prevLen?'new ':'')+(isIn?'in':'')+'">'+(txt===''?'&nbsp;':esc(txt))+'</div>';
+  });
+  h += '</div><div class="hint">Листай кнопками внизу или стрелками ← → на клавиатуре</div>';
+  const side = document.getElementById('side');
+  side.innerHTML = h;
+  side.scrollTop = 0;
+  const con = side.querySelector('.console'); if (con) con.scrollTop = con.scrollHeight;
+  try { localStorage.setItem('anim:' + D.key, i); } catch (e) {}
+}
+function go(d){ i = (i===D.steps.length-1 && d>0) ? 0 : Math.max(0, Math.min(D.steps.length-1, i+d)); render(); }
+document.getElementById('next').onclick = ()=>go(1);
+document.getElementById('prev').onclick = ()=>go(-1);
+document.addEventListener('keydown', e=>{ if (e.key==='ArrowRight'||e.key===' ') { e.preventDefault(); go(1); } if (e.key==='ArrowLeft') go(-1); });
+render();
+</script>
+</body>
+</html>

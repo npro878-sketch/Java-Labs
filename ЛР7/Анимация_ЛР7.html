@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ЛР7 — дженерики (пошагово)</title>
+<style>
+:root{
+  --bg:#f4f1ea; --panel:#fffdf8; --ink:#1f2328; --muted:#6b6f76; --line:#e2ddd2;
+  --accent:#d9480f; --accent-soft:#fff0e6; --blue:#1c64b8; --blue-soft:#e8f0fb;
+  --green:#2b8a3e; --green-soft:#e9f7ec;
+  --code-bg:#1e2127; --code-ink:#d7dae0; --code-muted:#5c6370; --code-hl:#3a3f4b;
+  --kw:#c678dd; --str:#98c379; --num:#d19a66; --com:#7f848e; --type:#e5c07b;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:16px;padding:12px 20px;border-bottom:1px solid var(--line);background:var(--panel)}
+header h1{font-size:17px;margin:0;font-weight:650;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.counter{font-variant-numeric:tabular-nums;color:var(--muted);font-size:14px;white-space:nowrap}
+.progress{height:4px;background:var(--line)}
+.progress>div{height:100%;background:var(--accent);transition:width .35s ease}
+main{flex:1;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);min-height:0}
+.code{background:var(--code-bg);color:var(--code-ink);display:flex;flex-direction:column;min-height:0}
+.tabs{display:flex;gap:2px;padding:8px 10px 0;background:#16181d;overflow-x:auto}
+.tab{font:13px/1 ui-monospace,Consolas,"Courier New",monospace;padding:8px 12px;border-radius:6px 6px 0 0;color:var(--code-muted);background:transparent}
+.tab.on{background:var(--code-bg);color:var(--code-ink)}
+.lines{flex:1;overflow:auto;padding:10px 0 40vh;font:13px/1.6 ui-monospace,Consolas,"Courier New",monospace;scroll-behavior:smooth}
+.ln{display:flex;white-space:pre;padding-right:14px;transition:background .3s}
+.ln .n{width:44px;flex:none;text-align:right;padding-right:14px;color:var(--code-muted);user-select:none}
+.ln.hl{background:var(--code-hl);box-shadow:inset 3px 0 0 var(--accent)}
+.ln.hl .n{color:#fff}
+.ln.dim{opacity:.45}
+.kw{color:var(--kw)} .st{color:var(--str)} .nu{color:var(--num)} .co{color:var(--com);font-style:italic} .ty{color:var(--type)}
+.side{display:flex;flex-direction:column;min-height:0;overflow:auto;padding:18px 20px 90px;gap:16px}
+.explain{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;box-shadow:0 1px 0 rgba(0,0,0,.03)}
+.explain h2{margin:0 0 6px;font-size:18px;line-height:1.3}
+.explain p{margin:6px 0}
+.explain code,.mono{font-family:ui-monospace,Consolas,"Courier New",monospace;font-size:.92em;background:#f1ece2;padding:1px 5px;border-radius:4px}
+.explain b{color:var(--accent)}
+.sect{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:2px 0 -6px;font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.frame{background:var(--panel);border:1px solid var(--line);border-radius:10px;min-width:180px;flex:1 1 220px;overflow:hidden;animation:pop .35s ease}
+.frame.top{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue-soft)}
+.frame .fh{font:600 13px/1 ui-monospace,Consolas,monospace;padding:8px 10px;background:var(--blue-soft);color:var(--blue);display:flex;justify-content:space-between;gap:8px}
+.frame .fh small{font-weight:400;color:var(--muted);font-family:inherit}
+.vars{padding:6px 10px 8px}
+.var{display:flex;gap:8px;align-items:baseline;padding:4px 0;border-bottom:1px dashed var(--line)}
+.var:last-child{border-bottom:0}
+.var .k{font:13px ui-monospace,Consolas,monospace;color:var(--muted);min-width:70px}
+.var .v{font:600 14px ui-monospace,Consolas,monospace;word-break:break-word}
+.var .t{font-size:11px;color:var(--muted);margin-left:auto;white-space:nowrap}
+.flash{animation:flash 1.1s ease}
+.arr{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.cell{display:flex;flex-direction:column;align-items:center;min-width:38px}
+.cell .box{border:1.5px solid #c9c2b4;border-radius:6px;padding:4px 8px;font:600 14px ui-monospace,Consolas,monospace;background:#fff;min-width:38px;text-align:center;transition:all .3s}
+.cell.on .box{border-color:var(--accent);background:var(--accent-soft)}
+.cell .ix{font:11px ui-monospace,monospace;color:var(--muted)}
+.cell .mk{font:600 11px ui-monospace,monospace;color:var(--blue);min-height:14px}
+.objs{display:flex;flex-wrap:wrap;gap:10px}
+.obj{background:var(--panel);border:1.5px solid var(--line);border-radius:10px;min-width:170px;flex:0 1 auto;overflow:hidden;animation:pop .35s ease;transition:border-color .3s, box-shadow .3s}
+.obj.focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.obj .oh{padding:7px 10px;background:#f1ece2;font:600 13px ui-monospace,Consolas,monospace;display:flex;gap:8px;justify-content:space-between}
+.obj .oh small{font-weight:400;color:var(--muted)}
+.obj .tags{padding:4px 10px 0;display:flex;gap:4px;flex-wrap:wrap}
+.tag{font:11px ui-monospace,monospace;background:var(--blue-soft);color:var(--blue);padding:1px 6px;border-radius:10px}
+.obj .vars{padding:4px 10px 8px}
+.list{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.list .lh{font:600 13px ui-monospace,monospace;color:var(--muted);margin-right:6px}
+.chip{font:600 13px ui-monospace,Consolas,monospace;border:1.5px solid #c9c2b4;border-radius:8px;padding:4px 9px;background:#fff;animation:pop .35s ease}
+.chip.on{border-color:var(--accent);background:var(--accent-soft)}
+.console{background:#111317;color:#e6e6e6;border-radius:10px;padding:10px 12px;font:13px/1.55 ui-monospace,Consolas,"Courier New",monospace;white-space:pre-wrap;min-height:60px;max-height:260px;overflow:auto}
+.console .new{color:#ffd8a8;animation:fadein .5s ease}
+.console .in{color:#8ce99a}
+.empty{color:var(--muted);font-style:italic;font-size:13px}
+footer{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:10px;padding:12px;background:linear-gradient(transparent,var(--bg) 35%);pointer-events:none}
+footer button{pointer-events:auto;font:600 15px/1 inherit;font-family:inherit;padding:12px 22px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+footer button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+footer button:disabled{opacity:.4;cursor:default}
+footer button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.hint{font-size:12px;color:var(--muted);text-align:center;margin-top:-6px}
+@keyframes pop{from{opacity:0;transform:translateY(6px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes flash{0%{background:#ffe8cc}100%{background:transparent}}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+@media (max-width:860px){
+  main{grid-template-columns:minmax(0,1fr);grid-template-rows:42vh auto}
+  .lines{padding-bottom:20px}
+  .side{overflow:visible;padding:14px 16px 90px}
+  header{padding:10px 16px}
+}
+</style>
+</head>
+<body>
+<header><h1 id="title"></h1><span class="counter" id="counter"></span></header>
+<div class="progress"><div id="bar"></div></div>
+<main>
+  <section class="code"><div class="tabs" id="tabs"></div><div class="lines" id="lines"></div></section>
+  <section class="side" id="side"></section>
+</main>
+<footer>
+  <button id="prev">← Назад</button>
+  <button id="next" class="primary">Дальше →</button>
+</footer>
+<script>
+const D = {"key": "lr7", "title": "ЛР7 — дженерики (пошагово)", "files": {"Practice07.java": "import java.util.ArrayList;  // ArrayList - список, на котором построен наш стек\nimport java.util.List;       // List - для метода с wildcard\nimport java.util.Scanner;    // Scanner - чтение с клавиатуры\n\n// Стек - «стопка»: кладём сверху (push) и берём тоже сверху (pop).\n// Последним положил - первым достал (LIFO)\nclass Stack<T> {\n    private ArrayList<T> items = new ArrayList<>();  // внутри - обычный список, верх стека = конец списка\n\n    // Положить сверху\n    public void push(T item) {\n        items.add(item);\n    }\n\n    // Достать сверху. Пустой стек - бросаем unchecked-исключение (Java не заставляет его ловить)\n    public T pop() {\n        if (items.isEmpty()) {\n            throw new IllegalStateException(\"Инвентарь пуст — доставать нечего\");\n        }\n        return items.remove(items.size() - 1);  // убираем последний элемент и возвращаем его\n    }\n\n    public boolean isEmpty() {\n        return items.isEmpty();\n    }\n\n    public int size() {\n        return items.size();\n    }\n\n    // Метод с wildcard по правилу PECS: «Producer Extends».\n    // List<? extends T> - список T или любого его наследника.\n    // Список нам отдаёт элементы (он «производитель»), поэтому extends.\n    // Пример: в Stack<Number> можно положить всё из List<Integer>\n    public void pushAll(List<? extends T> list) {\n        for (T item : list) {\n            push(item);\n        }\n    }\n\n    @Override\n    public String toString() {\n        return items + \" (верх — справа)\";\n    }\n}\n\n// Pair<A, B> - два значения разных типов вместе, например «предмет и урон»\nclass Pair<A, B> {\n    private A first;\n    private B second;\n\n    // Конструктор private - снаружи создавать только через Pair.of(...)\n    private Pair(A first, B second) {\n        this.first = first;\n        this.second = second;\n    }\n\n    // Фабричный метод: Pair.of(\"Меч\", 25) вместо new Pair<String, Integer>(\"Меч\", 25)\n    // <A, B> перед типом возврата - метод сам объявляет свои типы-параметры\n    public static <A, B> Pair<A, B> of(A first, B second) {\n        return new Pair<>(first, second);\n    }\n\n    public A getFirst()  { return first; }\n    public B getSecond() { return second; }\n\n    @Override\n    public String toString() {\n        return \"(\" + first + \", \" + second + \")\";\n    }\n}\n\npublic class Practice07 {\n    // Обобщённая утилита: максимум из трёх.\n    // T extends Comparable<T> - «T обязан уметь сравниваться» (у него есть compareTo).\n    // compareTo возвращает число > 0, если первый больше второго\n    static <T extends Comparable<T>> T max(T a, T b, T c) {\n        T result = a;\n        if (b.compareTo(result) > 0) result = b;\n        if (c.compareTo(result) > 0) result = c;\n        return result;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(\"Кудрявский Никита Сергеевич, БОМ31ТВР, вариант 9\");\n        Scanner sc = new Scanner(System.in);\n\n        // 1. Stack<String> - инвентарь из предметов\n        System.out.print(\"Введите три предмета через пробел: \");\n        String a = sc.next();\n        String b = sc.next();\n        String c = sc.next();\n\n        Stack<String> inventory = new Stack<>();\n        inventory.push(a);\n        inventory.push(b);\n        inventory.push(c);\n        System.out.println(\"\\nИнвентарь: \" + inventory + \", предметов: \" + inventory.size());\n\n        // 2. Утилита max на двух типах: String (по алфавиту) и Integer (по величине)\n        System.out.println(\"max предметов (по алфавиту): \" + max(a, b, c));\n        System.out.println(\"max уровней (15, 42, 7): \" + max(15, 42, 7));\n\n        // 3. Pair через фабричный метод of\n        Pair<String, Integer> weapon = Pair.of(\"Меч\", 25);\n        System.out.println(\"Пара: \" + weapon + \" — предмет \" + weapon.getFirst() + \", урон \" + weapon.getSecond());\n\n        // 4. Второй тип-параметр + wildcard: Stack<Number> и List<Integer>\n        Stack<Number> coins = new Stack<>();\n        coins.push(100);                      // Integer - это Number\n        List<Integer> bonus = List.of(5, 10); // список целых чисел\n        coins.pushAll(bonus);                 // List<Integer> подходит под List<? extends Number>\n        coins.push(2.5);                      // Double - тоже Number\n        System.out.println(\"Монеты (Stack<Number>): \" + coins);\n\n        // 5. Достаём всё из инвентаря: последним положили - первым достали\n        System.out.println(\"\\nДостаём из инвентаря:\");\n        while (!inventory.isEmpty()) {\n            System.out.println(\"  \" + inventory.pop());\n        }\n\n        // 6. Пустой стек: pop бросает unchecked-исключение\n        try {\n            inventory.pop();\n        } catch (IllegalStateException e) {\n            System.out.println(\"Ошибка: \" + e.getMessage());\n        }\n    }\n}"}, "steps": [{"title": "Что сейчас будет", "text": "<p><b>Дженерики<\/b> – код пишешь один раз, а он работает с любым типом. Как рюкзак с наклейкой «что внутри»: <code>Stack&lt;String&gt;<\/code> – для названий предметов, <code>Stack&lt;Number&gt;<\/code> – для чисел.<\/p><p>Посмотрим, как предметы кладутся в стопку и достаются задом наперёд, как работает <code>max<\/code>, пара и «джокер» <code>? extends<\/code>.<\/p>", "file": "Practice07.java", "lines": null, "frames": [], "objs": [], "lists": [], "out": [], "focus": []}, {"title": "Stack<T> – стопка с наклейкой", "text": "<p><code>&lt;T&gt;<\/code> – пустая наклейка «тип скажу потом». Внутри – обычный <code>ArrayList&lt;T&gt;<\/code>, верх стопки = его конец.<\/p><p><code>push<\/code> кладёт сверху, <code>pop<\/code> берёт сверху. Пусто – <code>throw<\/code> unchecked-исключения.<\/p>", "file": "Practice07.java", "lines": [7, 20], "frames": [], "objs": [], "lists": [], "out": [], "focus": []}, {"title": "Вводим три предмета", "text": "<p>Ввели <b>меч лук щит<\/b>. <code>sc.next()<\/code> читает по одному слову.<\/p>", "file": "Practice07.java", "lines": [90, 92], "frames": [{"name": "main(args)", "vars": [{"name": "a", "value": "\"меч\"", "type": "String"}, {"name": "b", "value": "\"лук\"", "type": "String"}, {"name": "c", "value": "\"щит\"", "type": "String"}]}], "objs": [], "lists": [], "out": ["Кудрявский Никита Сергеевич, БОМ31ТВР, вариант 9", "\u0001Введите три предмета через пробел: меч лук щит"], "focus": []}, {"title": "Создаём инвентарь Stack<String>", "text": "<p><code>new Stack&lt;&gt;()<\/code> – наклейка <b>String<\/b>: T теперь = String. <code>&lt;&gt;<\/code> («ромбик») – Java сама догадалась по левой части.<\/p>", "file": "Practice07.java", "lines": [94, 94], "frames": [{"name": "main(args)", "vars": [{"name": "a", "value": "\"меч\"", "type": "String"}, {"name": "b", "value": "\"лук\"", "type": "String"}, {"name": "c", "value": "\"щит\"", "type": "String"}, {"name": "inventory", "value": "→ Stack<String>", "type": "Stack<String>"}]}], "objs": [], "lists": [{"title": "inventory: Stack<String> (верх справа)", "items": [], "hl": []}], "out": ["Кудрявский Никита Сергеевич, БОМ31ТВР, вариант 9", "\u0001Введите три предмета через пробел: меч лук щит"], "focus": []}, {"title": "push(\"меч\")", "text": "<p>Кладём <b>меч<\/b> сверху стопки (в конец списка).<\/p>", "file": "Practice07.java", "lines": [95, 95], "frames": [{"name": "main(args)", "vars": [{"name": "a", "value": "\"меч\"", "type": "String"}, {"name": "b", "value": "\"лук\"", "type": "String"}, {"name": "c", "value": "\"щит\"", "type": "String"}, {"name": "inventory", "value": "→ Stack<String>", "type": "Stack<String>"}]}], "objs": [], "lists": [{"title": "inventory: Stack<String> (верх справа)", "items": ["меч"], "hl": [0]}], "out": ["Кудрявский Никита Сергеевич, БОМ31ТВР, вариант 9", "\u0001Введите три предмета через пробел: меч лук щит"], "focus": []}, {"title": "push(\"лук\")", "text": "<p>Кладём <b>лук<\/b> сверху стопки (в конец списка).<\/p>", "file": "Practice07.java", "lines": [96, 96], "frames": [{"name": "main(args)", "vars": [{"name": "a", "value": "\"меч\"", "type": "String"}, {"name": "b", "value": "\"лук\"", "type": "String"}, {"name": "c", "value": "\"щит\"", "type": "String"}, {"name": "inventory", "value": "→ Stack<String>", "type": "Stack<String>"}]}], "objs": [], "lists": [{"title": "inventory: Stack<String> (верх справа)", "items": ["меч", "лук"], "hl": [1]}], "out": ["Кудрявский Никита Сергеевич, БОМ31ТВР, вариант 9", "\u0001Введите три предмета через пробел: меч лук щит"], "focus": []}, {"title": "push(\"щит\")", "text": "<p>Кладём <b>щит<\/b> сверху стопки (в конец списка).<\/p><p>Щит лёг последним – он теперь <b>на самом верху<\/b>.<\/p>", "file": "Practice07.java", "lines": [97, 97], "frames": [{"name": "main(args)", "vars": [{"name": "a", "value": "\"меч\"", "type": "String"}, {"name": "b", "value": "\"лук\"", "type": "String"}, {"name": "c", "value": "\"щит\"", "type": "String"}, {"name": "inventory", "value": "→ Stack<String>", "type": "Stack<String>"}]}], "objs": [], "lists": [{"title": "inventory: Stack<String> (верх справа)", "items": ["меч", "лук", "щит"], "hl": [2]}], "out": ["Кудрявский Никита Сергеевич, БОМ31ТВР, вариант 9", "\u0001Введите три предмета через пробел: меч лук щит"], "focus": []}, {"title": "Печатаем инвентарь", "text": "<p><code>toString()<\/code> показывает стопку, <code>size()<\/code> – сколько в ней. 3 предмета.<\/p>", "file": "Practice07.java", "lines": [98, 98], "frames": [{"name": "main(args)", "vars": [{"name": "a", "value": "\"меч\"", "type": "String"}, {"name": "b", "value": "\"лук\"", "type": "String"}, {"name": "c", "value": "\"щит\"", "type": "String"}, {"name": "inventory", "value": "→ Stack<String>", "type": "Stack<String>"}]}], "objs": [], "lists": [{"title": "inventory: Stack<String> (верх справа)", "items": ["меч", "лук", "щит"], "hl": []}], "out": ["Кудрявский Никита Сергеевич, БОМ31ТВР, вариант 9", "\u0001Введите три предмета через пробел: меч лук щит", "", "Инвентарь: [меч, лук, щит] (верх — справа), предметов: 3"], "focus": []}, {"title": "max: пусть победитель – первый", "text": "<p><code>&lt;T extends Comparable&lt;T&gt;&gt;<\/code> – T любой, <b>но умеет сравниваться<\/b>. Тут T = String.<\/p><p>Сначала победитель – <code>a<\/code> = «меч».<\/p>", "file": "Practice07.java", "lines": [77, 78], "frames": [{"name": "main(args)", "vars": [{"name": "a", "value": "\"меч\"", "type": "String"}, {"name": "b", "value": "\"лук\"", "type": "String"}, {"name": "c", "value": "\"щит\"", "type": "String"}, {"name": "inventory", "value": "→ Stack<String>", "type": "Stack<String>"}]}, {"name": "max(\"меч\", \"лук\", \"щит\")", "vars": [{"name": "result", "value": "\"меч\"", "type": "T = String"}]}], "objs": [], "lists": [{"title": "inventory: Stack<String> (верх справа)", "items": ["меч", "лук", "щит"], "hl": []}], "out": ["Кудрявский Никита Сергеевич, БОМ31ТВР, вариант 9", "\u0001Введите три предмета через пробел: меч лук щит", "", "Инвентарь: [меч, лук, щит] (верх — справа), предметов: 3"], "focus": []}, {"title": "Сравниваем с «лук»", "text": "<p><code>\"лук\".compareTo(\"меч\") &gt; 0<\/code>? Слова сравниваются <b>по алфавиту<\/b>: «л» раньше «м» – нет, меньше. Победитель остаётся «меч».<\/p>", "file": "Practice07.java", "lines": [79, 79], "frames": [{"name": "main(args)", "vars": [{"name": "a", "value": "\"меч\"", "type": "String"}, {"name": "b", "value": "\"лук\"", "type": "String"}, {"name": "c", "value": "\"щит\"", "type": "String"}, {"name": "inventory", "value": "→ Stack<String>", "type": "Stack<String>"}]}, {"name": "max(\"меч\", \"лук\", \"щит\")", "vars": [{"name": "result", "value": "\"меч\"", "type": "T = String"}]}], "objs": [], "lists": [{"title": "inventory: Stack<String> (верх справа)", "items": ["меч", "лук", "щит"], "hl": []}], "out": ["Кудрявский Никита Сергеевич, БОМ31ТВР, вариант 9", "\u0001Введите три предмета через пробел: меч лук щит", "", "Инвентарь: [меч, лук, щит] (верх — справа), предметов: 3"], "focus": []}, {"title": "Сравниваем с «щит»", "text": "<p>«щит» vs «меч»: «щ» дальше «м» по алфавиту – <b>больше<\/b>. Новый победитель – <b>щит<\/b>.<\/p>", "file": "Practice07.java", "lines": [80, 80], "frames": [{"name": "main(args)", "vars": [{"name": "a", "value": "\"меч\"", "type": "String"}, {"name": "b", "value": "\"лук\"", "type": "String"}, {"name": "c", "value": "\"щит\"", "type": "String"}, {"name": "inventory", "value": "→ Stack<String>", "type": "Stack<String>"}]}, {"name": "max(\"меч\", \"лук\", \"щит\")", "vars": [{"name": "result", "value": "\"щит\"", "type": "T = String"}]}], "objs": [], "lists": [{"title": "inventory: Stack<String> (верх справа)", "items": ["меч", "лук", "щит"], "hl": []}], "out": ["Кудрявский Никита Сергеевич, БОМ31ТВР, вариант 9", "\u0001Введите три предмета через пробел: меч лук щит", "", "Инвентарь: [меч, лук, щит] (верх — справа), предметов: 3"], "focus": []}, {"title": "Тот же max – для чисел", "text": "<p>Вызвали <b>тот же метод<\/b> для <code>Integer<\/code>: <code>max(15, 42, 7)<\/code> = 42. Код один – типы разные. В этом весь смысл дженериков.<\/p>", "file": "Practice07.java", "lines": [101, 102], "frames": [{"name": "main(args)", "vars": [{"name": "a", "value": "\"меч\"", "type": "String"}, {"name": "b", "value": "\"лук\"", "type": "String"}, {"name": "c", "value": "\"щит\"", "type": "String"}, {"name": "inventory", "value": "→ Stack<String>", "type": "Stack<String>"}]}], "objs": [], "lists": [{"title": "inventory: Stack<String> (верх справа)", "items": ["меч", "лук", "щит"], "hl": []}], "out": ["Кудрявский Никита Сергеевич, БОМ31ТВР, вариант 9", "\u0001Введите три предмета через пробел: меч лук щит", "", "Инвентарь: [меч, лук, щит] (верх — справа), предметов: 3", "max предметов (по алфавиту): щит", "max уровней (15, 42, 7): 42"], "focus": []}, {"title": "Pair.of – фабрика пар", "text": "<p><code>Pair.of(\"Меч\", 25)<\/code> – две вещи <b>разных типов<\/b> в одной коробке. Java сама поняла: A = String, B = Integer.<\/p><p>Конструктор <code>private<\/code> – создать можно только через фабрику <code>of<\/code>.<\/p>", "file": "Practice07.java", "lines": [105, 105], "frames": [{"name": "main(args)", "vars": [{"name": "a", "value": "\"меч\"", "type": "String"}, {"name": "b", "value": "\"лук\"", "type": "String"}, {"name": "c", "value": "\"щит\"", "type": "String"}, {"name": "inventory", "value": "→ Stack<String>", "type": "Stack<String>"}, {"name": "weapon", "value": "→ Pair", "type": "Pair<String, Integer>"}]}], "objs": [{"id": "p1", "cls": "Pair<String, Integer>", "parent": null, "fields": [["first (A = String)", "\"Меч\""], ["second (B = Integer)", "25"]], "tags": ["weapon"]}], "lists": [{"title": "inventory: Stack<String> (верх справа)", "items": ["меч", "лук", "щит"], "hl": []}], "out": ["Кудрявский Никита Сергеевич, БОМ31ТВР, вариант 9", "\u0001Введите три предмета через пробел: меч лук щит", "", "Инвентарь: [меч, лук, щит] (верх — справа), предметов: 3", "max предметов (по алфавиту): щит", "max уровней (15, 42, 7): 42", "Пара: (Меч, 25) — предмет Меч, урон 25"], "focus": ["p1"]}, {"title": "Второй тип: Stack<Number>", "text": "<p>Тот же класс Stack, но наклейка <b>Number<\/b> – любые числа. Положили 100 (Integer – это тоже Number).<\/p>", "file": "Practice07.java", "lines": [109, 110], "frames": [{"name": "main(args)", "vars": [{"name": "a", "value": "\"меч\"", "type": "String"}, {"name": "b", "value": "\"лук\"", "type": "String"}, {"name": "c", "value": "\"щит\"", "type": "String"}, {"name": "inventory", "value": "→ Stack<String>", "type": "Stack<String>"}, {"name": "weapon", "value": "→ Pair", "type": "Pair<String, Integer>"}, {"name": "coins", "value": "→ Stack<Number>", "type": "Stack<Number>"}]}], "objs": [{"id": "p1", "cls": "Pair<String, Integer>", "parent": null, "fields": [["first (A = String)", "\"Меч\""], ["second (B = Integer)", "25"]], "tags": ["weapon"]}], "lists": [{"title": "inventory: Stack<String> (верх справа)", "items": ["меч", "лук", "щит"], "hl": []}, {"title": "coins: Stack<Number> (верх справа)", "items": ["100"], "hl": [0]}], "out": ["Кудрявский Никита Сергеевич, БОМ31ТВР, вариант 9", "\u0001Введите три предмета через пробел: меч лук щит", "", "Инвентарь: [меч, лук, щит] (верх — справа), предметов: 3", "max предметов (по алфавиту): щит", "max уровней (15, 42, 7): 42", "Пара: (Меч, 25) — предмет Меч, урон 25"], "focus": []}, {"title": "pushAll и джокер ? extends", "text": "<p>Кладём целый список <b>целых<\/b> чисел <code>List&lt;Integer&gt;<\/code> в стек <b>Number<\/b>.<\/p><p>Без джокера Java не пустила бы: для неё <code>List&lt;Integer&gt;<\/code> ≠ <code>List&lt;Number&gt;<\/code>. <code>? extends T<\/code> = «T или его дети» – и всё влезло.<\/p><p><b>PECS:<\/b> список нам <b>отдаёт<\/b> элементы (производитель) → <b>extends<\/b>.<\/p>", "file": "Practice07.java", "lines": [35, 37], "frames": [{"name": "main(args)", "vars": [{"name": "a", "value": "\"меч\"", "type": "String"}, {"name": "b", "value": "\"лук\"", "type": "String"}, {"name": "c", "value": "\"щит\"", "type": "String"}, {"name": "inventory", "value": "→ Stack<String>", "type": "Stack<String>"}, {"name": "weapon", "value": "→ Pair", "type": "Pair<String, Integer>"}, {"name": "coins", "value": "→ Stack<Number>", "type": "Stack<Number>"}, {"name": "bonus", "arr": ["5", "10"], "hl": [], "marks": {}, "type": "List<Integer>"}]}, {"name": "coins.pushAll(bonus)", "vars": [{"name": "list", "arr": ["5", "10"], "hl": [], "marks": {}, "type": "List<? extends Number>"}]}], "objs": [{"id": "p1", "cls": "Pair<String, Integer>", "parent": null, "fields": [["first (A = String)", "\"Меч\""], ["second (B = Integer)", "25"]], "tags": ["weapon"]}], "lists": [{"title": "inventory: Stack<String> (верх справа)", "items": ["меч", "лук", "щит"], "hl": []}, {"title": "coins: Stack<Number> (верх справа)", "items": ["100", "5", "10"], "hl": [1, 2]}], "out": ["Кудрявский Никита Сергеевич, БОМ31ТВР, вариант 9", "\u0001Введите три предмета через пробел: меч лук щит", "", "Инвентарь: [меч, лук, щит] (верх — справа), предметов: 3", "max предметов (по алфавиту): щит", "max уровней (15, 42, 7): 42", "Пара: (Меч, 25) — предмет Меч, урон 25"], "focus": []}, {"title": "И даже 2.5", "text": "<p><code>coins.push(2.5)<\/code> – Double тоже Number. В одном стеке целые и дробные.<\/p>", "file": "Practice07.java", "lines": [113, 114], "frames": [{"name": "main(args)", "vars": [{"name": "a", "value": "\"меч\"", "type": "String"}, {"name": "b", "value": "\"лук\"", "type": "String"}, {"name": "c", "value": "\"щит\"", "type": "String"}, {"name": "inventory", "value": "→ Stack<String>", "type": "Stack<String>"}, {"name": "weapon", "value": "→ Pair", "type": "Pair<String, Integer>"}, {"name": "coins", "value": "→ Stack<Number>", "type": "Stack<Number>"}, {"name": "bonus", "arr": ["5", "10"], "hl": [], "marks": {}, "type": "List<Integer>"}]}], "objs": [{"id": "p1", "cls": "Pair<String, Integer>", "parent": null, "fields": [["first (A = String)", "\"Меч\""], ["second (B = Integer)", "25"]], "tags": ["weapon"]}], "lists": [{"title": "inventory: Stack<String> (верх справа)", "items": ["меч", "лук", "щит"], "hl": []}, {"title": "coins: Stack<Number> (верх справа)", "items": ["100", "5", "10", "2.5"], "hl": [3]}], "out": ["Кудрявский Никита Сергеевич, БОМ31ТВР, вариант 9", "\u0001Введите три предмета через пробел: меч лук щит", "", "Инвентарь: [меч, лук, щит] (верх — справа), предметов: 3", "max предметов (по алфавиту): щит", "max уровней (15, 42, 7): 42", "Пара: (Меч, 25) — предмет Меч, урон 25", "Монеты (Stack<Number>): [100, 5, 10, 2.5] (верх — справа)"], "focus": []}, {"title": "pop() → щит", "text": "<p>Берём <b>сверху<\/b>: <b>щит<\/b>. Последним положили – первым достали (LIFO).<\/p>", "file": "Practice07.java", "lines": [118, 119], "frames": [{"name": "main(args)", "vars": [{"name": "a", "value": "\"меч\"", "type": "String"}, {"name": "b", "value": "\"лук\"", "type": "String"}, {"name": "c", "value": "\"щит\"", "type": "String"}, {"name": "inventory", "value": "→ Stack<String>", "type": "Stack<String>"}, {"name": "weapon", "value": "→ Pair", "type": "Pair<String, Integer>"}, {"name": "coins", "value": "→ Stack<Number>", "type": "Stack<Number>"}, {"name": "bonus", "arr": ["5", "10"], "hl": [], "marks": {}, "type": "List<Integer>"}]}], "objs": [{"id": "p1", "cls": "Pair<String, Integer>", "parent": null, "fields": [["first (A = String)", "\"Меч\""], ["second (B = Integer)", "25"]], "tags": ["weapon"]}], "lists": [{"title": "inventory: Stack<String> (верх справа)", "items": ["меч", "лук"], "hl": []}, {"title": "coins: Stack<Number> (верх справа)", "items": ["100", "5", "10", "2.5"], "hl": []}], "out": ["Кудрявский Никита Сергеевич, БОМ31ТВР, вариант 9", "\u0001Введите три предмета через пробел: меч лук щит", "", "Инвентарь: [меч, лук, щит] (верх — справа), предметов: 3", "max предметов (по алфавиту): щит", "max уровней (15, 42, 7): 42", "Пара: (Меч, 25) — предмет Меч, урон 25", "Монеты (Stack<Number>): [100, 5, 10, 2.5] (верх — справа)", "", "Достаём из инвентаря:", "  щит"], "focus": []}, {"title": "pop() → лук", "text": "<p>Берём <b>сверху<\/b>: <b>лук<\/b>. <\/p>", "file": "Practice07.java", "lines": [118, 119], "frames": [{"name": "main(args)", "vars": [{"name": "a", "value": "\"меч\"", "type": "String"}, {"name": "b", "value": "\"лук\"", "type": "String"}, {"name": "c", "value": "\"щит\"", "type": "String"}, {"name": "inventory", "value": "→ Stack<String>", "type": "Stack<String>"}, {"name": "weapon", "value": "→ Pair", "type": "Pair<String, Integer>"}, {"name": "coins", "value": "→ Stack<Number>", "type": "Stack<Number>"}, {"name": "bonus", "arr": ["5", "10"], "hl": [], "marks": {}, "type": "List<Integer>"}]}], "objs": [{"id": "p1", "cls": "Pair<String, Integer>", "parent": null, "fields": [["first (A = String)", "\"Меч\""], ["second (B = Integer)", "25"]], "tags": ["weapon"]}], "lists": [{"title": "inventory: Stack<String> (верх справа)", "items": ["меч"], "hl": []}, {"title": "coins: Stack<Number> (верх справа)", "items": ["100", "5", "10", "2.5"], "hl": []}], "out": ["Кудрявский Никита Сергеевич, БОМ31ТВР, вариант 9", "\u0001Введите три предмета через пробел: меч лук щит", "", "Инвентарь: [меч, лук, щит] (верх — справа), предметов: 3", "max предметов (по алфавиту): щит", "max уровней (15, 42, 7): 42", "Пара: (Меч, 25) — предмет Меч, урон 25", "Монеты (Stack<Number>): [100, 5, 10, 2.5] (верх — справа)", "", "Достаём из инвентаря:", "  щит", "  лук"], "focus": []}, {"title": "pop() → меч", "text": "<p>Берём <b>сверху<\/b>: <b>меч<\/b>. <\/p><p>Стопка пустая – <code>isEmpty()<\/code> = true, цикл <code>while<\/code> закончился.<\/p>", "file": "Practice07.java", "lines": [118, 119], "frames": [{"name": "main(args)", "vars": [{"name": "a", "value": "\"меч\"", "type": "String"}, {"name": "b", "value": "\"лук\"", "type": "String"}, {"name": "c", "value": "\"щит\"", "type": "String"}, {"name": "inventory", "value": "→ Stack<String>", "type": "Stack<String>"}, {"name": "weapon", "value": "→ Pair", "type": "Pair<String, Integer>"}, {"name": "coins", "value": "→ Stack<Number>", "type": "Stack<Number>"}, {"name": "bonus", "arr": ["5", "10"], "hl": [], "marks": {}, "type": "List<Integer>"}]}], "objs": [{"id": "p1", "cls": "Pair<String, Integer>", "parent": null, "fields": [["first (A = String)", "\"Меч\""], ["second (B = Integer)", "25"]], "tags": ["weapon"]}], "lists": [{"title": "inventory: Stack<String> (верх справа)", "items": [], "hl": []}, {"title": "coins: Stack<Number> (верх справа)", "items": ["100", "5", "10", "2.5"], "hl": []}], "out": ["Кудрявский Никита Сергеевич, БОМ31ТВР, вариант 9", "\u0001Введите три предмета через пробел: меч лук щит", "", "Инвентарь: [меч, лук, щит] (верх — справа), предметов: 3", "max предметов (по алфавиту): щит", "max уровней (15, 42, 7): 42", "Пара: (Меч, 25) — предмет Меч, урон 25", "Монеты (Stack<Number>): [100, 5, 10, 2.5] (верх — справа)", "", "Достаём из инвентаря:", "  щит", "  лук", "  меч"], "focus": []}, {"title": "pop из пустого – исключение", "text": "<p>Пробуем ещё раз <code>pop()<\/code> – а пусто. <code>throw new IllegalStateException(...)<\/code>.<\/p><p>Это <b>unchecked<\/b> – Java не заставляет его ловить, но мы поймали в <code>catch<\/code> и напечатали. Конец программы.<\/p>", "file": "Practice07.java", "lines": [125, 126], "frames": [{"name": "main(args)", "vars": [{"name": "a", "value": "\"меч\"", "type": "String"}, {"name": "b", "value": "\"лук\"", "type": "String"}, {"name": "c", "value": "\"щит\"", "type": "String"}, {"name": "inventory", "value": "→ Stack<String>", "type": "Stack<String>"}, {"name": "weapon", "value": "→ Pair", "type": "Pair<String, Integer>"}, {"name": "coins", "value": "→ Stack<Number>", "type": "Stack<Number>"}, {"name": "bonus", "arr": ["5", "10"], "hl": [], "marks": {}, "type": "List<Integer>"}]}], "objs": [{"id": "p1", "cls": "Pair<String, Integer>", "parent": null, "fields": [["first (A = String)", "\"Меч\""], ["second (B = Integer)", "25"]], "tags": ["weapon"]}, {"id": "ex", "cls": "IllegalStateException", "parent": null, "fields": [["message", "\"Инвентарь пуст — доставать нечего\""]], "tags": ["unchecked"]}], "lists": [{"title": "inventory: Stack<String> (верх справа)", "items": [], "hl": []}, {"title": "coins: Stack<Number> (верх справа)", "items": ["100", "5", "10", "2.5"], "hl": []}], "out": ["Кудрявский Никита Сергеевич, БОМ31ТВР, вариант 9", "\u0001Введите три предмета через пробел: меч лук щит", "", "Инвентарь: [меч, лук, щит] (верх — справа), предметов: 3", "max предметов (по алфавиту): щит", "max уровней (15, 42, 7): 42", "Пара: (Меч, 25) — предмет Меч, урон 25", "Монеты (Stack<Number>): [100, 5, 10, 2.5] (верх — справа)", "", "Достаём из инвентаря:", "  щит", "  лук", "  меч", "Ошибка: Инвентарь пуст — доставать нечего"], "focus": ["ex"]}]};
+let i = 0;
+try { const s = parseInt(localStorage.getItem('anim:' + D.key)); if (s >= 0 && s < D.steps.length) i = s; } catch (e) {}
+
+const KW = new Set('abstract boolean break case catch class default do double else extends final for if implements import instanceof int interface long new private protected public return static super switch this throw try void while var'.split(' '));
+const TYPES = new Set('String Scanner Locale Arrays ArrayList Objects Math System Integer Double Object Runnable IllegalArgumentException'.split(' '));
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function hlLine(line){
+  let out='', j=0;
+  while (j < line.length){
+    const rest = line.slice(j);
+    if (rest.startsWith('//')) { out += '<span class="co">'+esc(rest)+'</span>'; break; }
+    if (rest.startsWith('/*') || /^\s*\*/.test(line) && j===0 && line.trim().startsWith('*')) { out += '<span class="co">'+esc(rest)+'</span>'; break; }
+    const ch = line[j];
+    if (ch === '"') { let k=j+1; while(k<line.length && (line[k]!=='"' || line[k-1]==='\\')) k++; out+='<span class="st">'+esc(line.slice(j,k+1))+'</span>'; j=k+1; continue; }
+    const m = rest.match(/^[A-Za-z_][A-Za-z0-9_]*/);
+    if (m) { const w=m[0]; out += KW.has(w)?'<span class="kw">'+w+'</span>':(TYPES.has(w)||/^[A-Z]/.test(w)?'<span class="ty">'+w+'</span>':w); j+=w.length; continue; }
+    const n = rest.match(/^\d+(\.\d+)?/);
+    if (n) { out+='<span class="nu">'+n[0]+'</span>'; j+=n[0].length; continue; }
+    out += esc(ch); j++;
+  }
+  return out;
+}
+const rendered = {};
+function codeHtml(file){
+  if (rendered[file]) return rendered[file];
+  const lines = D.files[file].split('\n');
+  return rendered[file] = lines.map((l,k)=>'<div class="ln" data-n="'+(k+1)+'"><span class="n">'+(k+1)+'</span><span>'+hlLine(l)+'</span></div>').join('');
+}
+let shownFile = null;
+function val(v){ return typeof v === 'string' ? v : JSON.stringify(v); }
+function frameMap(s){ const m={}; (s.frames||[]).forEach((f,fi)=>f.vars.forEach(v=>m[fi+':'+f.name+':'+v.name]=JSON.stringify(v))); return m; }
+function objMap(s){ const m={}; (s.objs||[]).forEach(o=>m[o.id]=o); return m; }
+
+function varHtml(v, changed){
+  let body;
+  if (v.arr) {
+    body = !v.arr.length ? '<div class="empty">пустой – ни одной ячейки</div>' : '<div class="arr">' + v.arr.map((x,k)=>{
+      const on = (v.hl||[]).includes(k);
+      const mk = (v.marks && v.marks[k]) ? v.marks[k] : '';
+      return '<div class="cell'+(on?' on':'')+'"><span class="mk">'+esc(mk)+'</span><span class="box">'+esc(String(x))+'</span><span class="ix">['+k+']</span></div>';
+    }).join('') + '</div>';
+    return '<div class="var'+(changed?' flash':'')+'" style="flex-direction:column;align-items:stretch"><div style="display:flex;gap:8px"><span class="k">'+esc(v.name)+'</span>'+(v.type?'<span class="t">'+esc(v.type)+'</span>':'')+'</div>'+body+'</div>';
+  }
+  return '<div class="var'+(changed?' flash':'')+'"><span class="k">'+esc(v.name)+'</span><span class="v">'+esc(val(v.value))+'</span>'+(v.type?'<span class="t">'+esc(v.type)+'</span>':'')+'</div>';
+}
+
+function render(){
+  const s = D.steps[i], p = i>0 ? D.steps[i-1] : null;
+  document.getElementById('title').textContent = D.title;
+  document.getElementById('counter').textContent = 'Шаг ' + (i+1) + ' из ' + D.steps.length;
+  document.getElementById('bar').style.width = ((i+1)/D.steps.length*100)+'%';
+  document.getElementById('prev').disabled = i===0;
+  document.getElementById('next').textContent = i===D.steps.length-1 ? 'Сначала ↺' : 'Дальше →';
+
+  // код
+  const files = Object.keys(D.files);
+  document.getElementById('tabs').innerHTML = files.map(f=>'<span class="tab'+(f===s.file?' on':'')+'">'+esc(f)+'</span>').join('');
+  const L = document.getElementById('lines');
+  if (shownFile !== s.file) { L.innerHTML = codeHtml(s.file); shownFile = s.file; }
+  L.querySelectorAll('.ln').forEach(el=>{
+    const n = +el.dataset.n;
+    el.classList.toggle('hl', s.lines && n>=s.lines[0] && n<=s.lines[1]);
+  });
+  if (s.lines) {
+    const target = L.querySelector('.ln[data-n="'+s.lines[0]+'"]');
+    if (target) L.scrollTop = Math.max(0, target.offsetTop - L.clientHeight*0.3);
+  }
+
+  // правая часть
+  const pf = p ? frameMap(p) : {}, po = p ? objMap(p) : {};
+  let h = '<div class="explain"><h2>'+s.title+'</h2>'+s.text+'</div>';
+
+  if (s.frames && s.frames.length){
+    h += '<div class="sect">Кто сейчас работает (вызовы методов)</div><div class="row">';
+    s.frames.forEach((f,fi)=>{
+      const top = fi===s.frames.length-1;
+      h += '<div class="frame'+(top?' top':'')+'"><div class="fh"><span>'+esc(f.name)+'</span><small>'+(top?'работает сейчас':'ждёт')+'</small></div><div class="vars">';
+      if (!f.vars.length) h += '<div class="empty">переменных пока нет</div>';
+      f.vars.forEach(v=>{ const key=fi+':'+f.name+':'+v.name; h += varHtml(v, p && pf[key]!==JSON.stringify(v)); });
+      h += '</div></div>';
+    });
+    h += '</div>';
+  }
+  if (s.lists && s.lists.length){
+    s.lists.forEach(l=>{
+      h += '<div class="sect">'+esc(l.title)+'</div><div class="list">';
+      if (!l.items.length) h += '<span class="empty">пусто</span>';
+      l.items.forEach((it,k)=>{ h += '<span class="chip'+((l.hl||[]).includes(k)?' on':'')+'">'+esc(it)+'</span>'; });
+      h += '</div>';
+    });
+  }
+  if (s.objs && s.objs.length){
+    h += '<div class="sect">Объекты в памяти</div><div class="objs">';
+    s.objs.forEach(o=>{
+      const old = po[o.id];
+      h += '<div class="obj'+((s.focus||[]).includes(o.id)?' focus':'')+'"><div class="oh"><span>'+esc(o.cls)+'</span>'+(o.parent?'<small>наследник '+esc(o.parent)+'</small>':'')+'</div>';
+      if (o.tags && o.tags.length) h += '<div class="tags">'+o.tags.map(t=>'<span class="tag">'+esc(t)+'</span>').join('')+'</div>';
+      h += '<div class="vars">';
+      o.fields.forEach(fv=>{
+        const changed = old && JSON.stringify((old.fields.find(x=>x[0]===fv[0])||[])[1]) !== JSON.stringify(fv[1]);
+        h += '<div class="var'+(changed?' flash':'')+'"><span class="k">'+esc(fv[0])+'</span><span class="v">'+esc(String(fv[1]))+'</span></div>';
+      });
+      h += '</div></div>';
+    });
+    h += '</div>';
+  }
+  h += '<div class="sect">Экран (консоль)</div><div class="console">';
+  const prevLen = p ? (p.out||[]).length : 0;
+  const out = s.out || [];
+  if (!out.length) h += '<span class="empty" style="color:#777">пока ничего не напечатано</span>';
+  out.forEach((ln,k)=>{
+    const isIn = ln.startsWith('\u0001');
+    const txt = isIn ? ln.slice(1) : ln;
+    h += '<div class="'+(k>=prevLen?'new ':'')+(isIn?'in':'')+'">'+(txt===''?'&nbsp;':esc(txt))+'</div>';
+  });
+  h += '</div><div class="hint">Листай кнопками внизу или стрелками ← → на клавиатуре</div>';
+  const side = document.getElementById('side');
+  side.innerHTML = h;
+  side.scrollTop = 0;
+  const con = side.querySelector('.console'); if (con) con.scrollTop = con.scrollHeight;
+  try { localStorage.setItem('anim:' + D.key, i); } catch (e) {}
+}
+function go(d){ i = (i===D.steps.length-1 && d>0) ? 0 : Math.max(0, Math.min(D.steps.length-1, i+d)); render(); }
+document.getElementById('next').onclick = ()=>go(1);
+document.getElementById('prev').onclick = ()=>go(-1);
+document.addEventListener('keydown', e=>{ if (e.key==='ArrowRight'||e.key===' ') { e.preventDefault(); go(1); } if (e.key==='ArrowLeft') go(-1); });
+render();
+</script>
+</body>
+</html>
